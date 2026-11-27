@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { displayKey, displayKeyTitle } from '#lib/shared/domain/display-key.ts';
+	import { WAITING_ON_LABELS } from '#lib/shared/domain/constants.ts';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import FileTextIcon from '@lucide/svelte/icons/file-text';
@@ -10,7 +11,14 @@
 	import { resolve } from '$app/paths';
 	import { STAGES } from '#lib/shared/domain/constants.ts';
 	import { taskOverallStatus } from '#lib/shared/domain/progress.ts';
-	import type { Activity, PageView, Project, Spec, TaskDetail } from '#lib/shared/domain/types.ts';
+	import type {
+		Activity,
+		PageView,
+		Project,
+		Spec,
+		TaskDetail,
+		TimeEntry
+	} from '#lib/shared/domain/types.ts';
 	import { formatDate, relativeTime } from '#lib/shared/lib/format.ts';
 	import { ToneBadge } from '#lib/shared/ui/tone-badge/index.ts';
 	import { Button } from '#lib/shared/ui/primitives/button/index.js';
@@ -25,6 +33,7 @@
 	import { CancelTaskButton } from '#lib/features/cancel-task/index.ts';
 	import { StageStatusControl } from '#lib/features/change-task-status/index.ts';
 	import { TaskComments } from '#lib/features/task-comments/index.ts';
+	import { TaskTime } from '#lib/features/task-time/index.ts';
 	import { TaskFormDialog } from '#lib/features/task-form/index.ts';
 	import { LinkTicketDialog } from '#lib/features/link-ticket/index.ts';
 	import { DeleteButton } from '#lib/features/delete-entity/index.ts';
@@ -33,6 +42,9 @@
 	import { ActivityFeed } from '#lib/widgets/activity-feed/index.ts';
 
 	interface Props {
+		entries: TimeEntry[];
+		estimate: number | null;
+		planDay: string | null;
 		project: Project;
 		task: TaskDetail;
 		selectedSpec: Spec | null;
@@ -40,7 +52,8 @@
 		ticketUrl: string | null;
 	}
 
-	let { project, task, selectedSpec, activity, ticketUrl }: Props = $props();
+	let { project, task, selectedSpec, activity, ticketUrl, entries, estimate, planDay }: Props =
+		$props();
 	function scrollToSpecs() {
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document
@@ -72,7 +85,9 @@
 				{:else}
 					<StatusBadge status={taskOverallStatus(task.stages)} />
 					{#if task.blockedAt}<ToneBadge tone="warning"
-							><HandIcon class="size-3" />Blocked</ToneBadge
+							><HandIcon class="size-3" />{task.waitingOn
+								? `Waiting on ${WAITING_ON_LABELS[task.waitingOn].toLowerCase()}`
+								: 'Blocked'}</ToneBadge
 						>{/if}
 				{/if}
 				<PriorityBadge priority={task.priority} />
@@ -148,6 +163,8 @@
 			{/each}
 		</div>
 	</Section>
+
+	<Section title="Time"><TaskTime {task} {entries} {estimate} {planDay} /></Section>
 
 	{#if task.description || task.summary}
 		<Section title="Description">

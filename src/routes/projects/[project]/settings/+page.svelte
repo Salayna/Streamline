@@ -10,4 +10,9 @@
 	project={data.project}
 	providers={data.providers}
 	connections={data.connections}
+	clients={data.clients}
+	business={data.business}
+	time={data.time}
+	invoices={data.invoices}
+	scope={data.scope}
 />

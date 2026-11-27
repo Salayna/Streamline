@@ -1,6 +1,12 @@
 import type { Db } from '../db/connection.ts';
 import type { ActivityRepository } from '../modules/activity/repository.ts';
+import type { ArtifactDataRepository } from '../modules/artifact-data/repository.ts';
 import type { AttachmentRepository } from '../modules/attachments/repository.ts';
+import type { BusinessRepository } from '../modules/business/repository.ts';
+import type { TimeRepository } from '../modules/time/repository.ts';
+import type { InvoiceRepository } from '../modules/invoices/repository.ts';
+import type { TemplateRepository } from '../modules/templates/repository.ts';
+import type { PlannerRepository } from '../modules/planner/repository.ts';
 import type { CommentRepository } from '../modules/comments/repository.ts';
 import type { EpicRepository } from '../modules/epics/repository.ts';
 import type { InboxRepository } from '../modules/inbox/repository.ts';
@@ -21,6 +27,12 @@ export interface Repositories {
 	comments: CommentRepository;
 	attachments: AttachmentRepository;
 	specs: SpecRepository;
+	artifactData: ArtifactDataRepository;
+	business: BusinessRepository;
+	time: TimeRepository;
+	invoices: InvoiceRepository;
+	templates: TemplateRepository;
+	planner: PlannerRepository;
 	questions: QuestionRepository;
 	activity: ActivityRepository;
 	inbox: InboxRepository;

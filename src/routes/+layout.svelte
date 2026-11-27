@@ -21,7 +21,8 @@
 	$effect.pre(() => live.setPresence(data.presence));
 
 	const projectKey = $derived(page.params.project ? data.activeProjectKey : null);
-	const streaming = $derived(page.url.pathname !== '/login');
+	const bare = $derived(page.url.pathname === '/login' || page.url.pathname.startsWith('/share/'));
+	const streaming = $derived(!bare);
 
 	const LATER_KEY = 'briefline.profile-later';
 	let later = $state(false);
@@ -68,7 +69,7 @@
 <Toaster richColors position="bottom-right" />
 
 <TooltipProvider>
-	{#if page.url.pathname === '/login'}
+	{#if bare || page.url.pathname.startsWith('/artifacts/')}
 		{@render children()}
 	{:else}
 		<AppShell
@@ -77,6 +78,7 @@
 			activeEpics={data.activeEpics}
 			profileName={data.profile?.name ?? null}
 			inboxCount={data.inboxCount}
+			timer={data.timer}
 		>
 			{@render children()}
 		</AppShell>

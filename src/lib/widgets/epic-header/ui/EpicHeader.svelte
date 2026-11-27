@@ -27,6 +27,8 @@
 	import { SyncNowButton } from '#lib/features/sync-ticket/index.ts';
 	import { NewThreadDialog, ThreadsDialog } from '#lib/features/epic-threads/index.ts';
 	import { DeleteButton } from '#lib/features/delete-entity/index.ts';
+	import { SaveTemplateButton } from '#lib/features/epic-templates/index.ts';
+	import { QuoteFromEpicButton } from '#lib/features/project-billing/index.ts';
 
 	let {
 		epic,
@@ -82,6 +84,8 @@
 				bind:focus={focusQuestion}
 			/>
 			<NewThreadDialog epicId={epic.id} />
+			<SaveTemplateButton {epic} />
+			<QuoteFromEpicButton epic={epic.id} />
 			<LinkTicketDialog
 				target={{ type: 'epic', id: epic.id }}
 				current={epic.externalRef}

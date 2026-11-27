@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { app } from '#lib/server/runtime.ts';
+import { operationActions } from '#lib/server/http/operation-actions.ts';
 import { orHttpError } from '#lib/server/http/load.ts';
 import { firstPage } from '#lib/server/http/pagination.ts';
 
@@ -11,3 +12,5 @@ export const load: PageServerLoad = ({ params }) => {
 		activity: firstPage((paging) => services.sessions.get(session.id, paging).activity)
 	};
 };
+
+export const actions = operationActions;

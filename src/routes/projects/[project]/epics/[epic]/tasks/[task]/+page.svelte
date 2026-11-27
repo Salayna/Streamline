@@ -13,4 +13,7 @@
 	selectedSpec={data.selectedSpec}
 	activity={data.activity}
 	ticketUrl={data.ticketUrl}
+	entries={data.time}
+	estimate={data.estimate}
+	planDay={data.planDay}
 />

@@ -1,8 +1,10 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/ibm-plex-sans';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/inter';
+@import '@fontsource/space-mono/400.css';
 @import '../lib/shared/config/tokens/tokens.css';
 @import '../lib/shared/ui/markdown/markdown.css';
 @plugin '@tailwindcss/typography';
@@ -19,8 +21,9 @@
 @custom-variant data-vertical (&:where([data-orientation='vertical']));
 
 @theme inline {
-	--font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
-	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+	--font-sans: var(--ui-sans);
+	--font-display: var(--ui-display);
+	--font-mono: var(--ui-mono);
 
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
@@ -65,6 +68,7 @@
 	--color-status-todo: var(--status-todo);
 	--color-status-in-progress: var(--status-in-progress);
 	--color-status-done: var(--status-done);
+	--color-status-waiting: var(--status-waiting);
 	--color-stage-dev: var(--stage-dev);
 	--color-stage-test: var(--stage-test);
 	--color-stage-deploy: var(--stage-deploy);
@@ -80,12 +84,24 @@
 }
 
 @layer base {
+	:root {
+		--ui-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+		--ui-display: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+		--ui-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+		--display-weight: 600;
+		--display-tracking: -0.015em;
+	}
+	.font-display {
+		font-weight: var(--display-weight);
+		letter-spacing: var(--display-tracking);
+	}
 	* {
 		@apply border-border outline-ring/50;
 	}
 	html {
+		font-size: 14px;
 		@apply bg-background font-sans text-foreground antialiased;
-		font-feature-settings: 'ss01', 'tnum';
+		font-feature-settings: 'tnum';
 	}
 	body {
 		@apply min-h-dvh;
@@ -96,5 +112,11 @@
 	}
 	::selection {
 		background: color-mix(in oklch, var(--brand) 25%, transparent);
+	}
+}
+
+@media print {
+	[data-sonner-toaster] {
+		display: none;
 	}
 }

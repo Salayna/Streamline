@@ -1,5 +1,10 @@
 import { ANONYMOUS_ACTORS, isHumanActor } from '#lib/shared/domain/actors.ts';
-import { PRIORITIES, STAGES, type WorkStatus } from '#lib/shared/domain/constants.ts';
+import {
+	PRIORITIES,
+	STAGES,
+	type WaitingOn,
+	type WorkStatus
+} from '#lib/shared/domain/constants.ts';
 import {
 	blockTaskSchema,
 	cancelTaskSchema,
@@ -14,7 +19,14 @@ import {
 	type SetStageStatusInput,
 	type UpdateTaskInput
 } from '#lib/shared/domain/schemas.ts';
-import type { Epic, StageStatuses, Task, TaskDetail } from '#lib/shared/domain/types.ts';
+import type {
+	Epic,
+	Focus,
+	StageStatuses,
+	Task,
+	TaskDetail,
+	WaitingItem
+} from '#lib/shared/domain/types.ts';
 import type { ServiceDeps } from '../../core/deps.ts';
 import {
 	ConflictError,
@@ -90,6 +102,7 @@ export class TaskService {
 			blockedAt: null,
 			blockedBy: null,
 			blockReason: null,
+			waitingOn: null,
 			createdAt: timestamp,
 			updatedAt: timestamp
 		};
@@ -293,9 +306,30 @@ export class TaskService {
 		return task;
 	}
 
+	/** One thing to do now: started work first (newest first), then what is next in line. */
+	focus(limit = 5): Focus {
+		const open = this.deps.repos.tasks.listOpen().map(({ stages, updatedAt, ...rest }) => ({
+			item: {
+				...rest,
+				status: stages.some((s) => s !== 'todo') ? ('in_progress' as const) : ('todo' as const)
+			},
+			updatedAt
+		}));
+		const started = open
+			.filter((t) => t.item.status === 'in_progress')
+			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+			.map((t) => t.item);
+		const queued = open.filter((t) => t.item.status === 'todo').map((t) => t.item);
+		return { candidates: [...started, ...queued].slice(0, limit), activeCount: started.length };
+	}
+
+	waiting(waitingOn?: WaitingOn): WaitingItem[] {
+		return this.deps.repos.tasks.listWaiting(waitingOn);
+	}
+
 	/** Idempotent: a task that is already blocked is returned as is, with its first reason. */
 	block(idOrKey: string, input: BlockTaskInput, actor: string): Task {
-		const { reason } = blockTaskSchema.parse(input);
+		const { reason, waitingOn } = blockTaskSchema.parse(input);
 		const current = this.get(idOrKey);
 		if (current.cancelledAt)
 			throw new ConflictError(`Task ${current.key} is cancelled; restore it first`);
@@ -307,6 +341,7 @@ export class TaskService {
 			blockedAt: timestamp,
 			blockedBy: actor,
 			blockReason: reason ?? null,
+			waitingOn: waitingOn ?? null,
 			updatedAt: timestamp
 		};
 		this.deps.repos.tasks.update(task);
@@ -333,6 +368,7 @@ export class TaskService {
 			blockedAt: null,
 			blockedBy: null,
 			blockReason: null,
+			waitingOn: null,
 			updatedAt: now()
 		};
 		this.deps.repos.tasks.update(task);

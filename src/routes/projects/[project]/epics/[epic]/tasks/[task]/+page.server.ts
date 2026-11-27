@@ -32,6 +32,9 @@ export const load: PageServerLoad = ({ params, url }) => {
 		project,
 		task,
 		selectedSpec: specId ? services.specs.get(specId) : null,
+		time: services.time.list(task.id),
+		estimate: services.time.estimate(task.id),
+		planDay: services.planner.dayOf(task.id),
 		activity: firstPage((paging) => services.activity.forTask(task.id, paging)),
 		ticketUrl: task.externalRef ? services.ticketing.ticketUrl(project, task.externalRef) : null
 	};

@@ -11,7 +11,12 @@
 			| 'delete_epic'
 			| 'delete_task'
 			| 'delete_spec'
-			| 'delete_ticketing_connection';
+			| 'delete_ticketing_connection'
+			| 'delete_client'
+			| 'delete_time_entry'
+			| 'delete_invoice'
+			| 'delete_scope_change'
+			| 'delete_epic_template';
 		input: Record<string, string>;
 		what: string;
 		consequence: string;

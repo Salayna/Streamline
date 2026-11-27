@@ -10,8 +10,30 @@ export type Priority = (typeof PRIORITIES)[number];
 export const QUESTION_STATUSES = ['open', 'answered', 'ignored'] as const;
 export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
 
-export const SPEC_KINDS = ['spec', 'plan', 'design', 'adr', 'notes', 'prompt'] as const;
+export const SPEC_KINDS = ['spec', 'plan', 'design', 'adr', 'notes', 'prompt', 'artifact'] as const;
 export type SpecKind = (typeof SPEC_KINDS)[number];
+
+export const WAITING_ON = ['you', 'client', 'other'] as const;
+export type WaitingOn = (typeof WAITING_ON)[number];
+export const WAITING_ON_LABELS: Record<WaitingOn, string> = {
+	you: 'You',
+	client: 'Client',
+	other: 'Someone else'
+};
+
+export const PIPELINE_STAGES = ['lead', 'quoted', 'active', 'done'] as const;
+export type PipelineStage = (typeof PIPELINE_STAGES)[number];
+export const PIPELINE_LABELS: Record<PipelineStage, string> = {
+	lead: 'Lead',
+	quoted: 'Quoted',
+	active: 'Active',
+	done: 'Done'
+};
+
+export const INVOICE_KINDS = ['invoice', 'quote'] as const;
+export type InvoiceKind = (typeof INVOICE_KINDS)[number];
+export const INVOICE_STATUSES = ['draft', 'sent', 'accepted', 'paid'] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
 export const EFFORTS = ['S', 'M', 'L', 'XL'] as const;
 export type Effort = (typeof EFFORTS)[number];
@@ -44,7 +66,8 @@ export const SPEC_KIND_LABELS: Record<SpecKind, string> = {
 	design: 'Design',
 	adr: 'ADR',
 	notes: 'Notes',
-	prompt: 'Prompt'
+	prompt: 'Prompt',
+	artifact: 'Artifact'
 };
 
 export const MAPPING_KEYS = ['not_started', ...STAGES, 'done'] as const;

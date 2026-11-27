@@ -1,7 +1,17 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import FolderKanbanIcon from '@lucide/svelte/icons/folder-kanban';
 	import { resolve } from '$app/paths';
-	import type { Activity, PageView, ProjectSummary } from '#lib/shared/domain/types.ts';
+	import type {
+		Activity,
+		Focus,
+		InboxItem,
+		Invoice,
+		PageView,
+		ProjectSummary,
+		TimeSuggestion,
+		WaitingItem
+	} from '#lib/shared/domain/types.ts';
 	import { PageHeader } from '#lib/shared/ui/page-header/index.ts';
 	import { EmptyState } from '#lib/shared/ui/empty-state/index.ts';
 	import { Section } from '#lib/shared/ui/section/index.ts';
@@ -10,9 +20,45 @@
 	import { CreateProjectDialog } from '#lib/features/project-form/index.ts';
 	import { PROJECT_ZONE, useProjectOrder } from '#lib/features/reorder-projects/index.ts';
 	import { ActivityFeed } from '#lib/widgets/activity-feed/index.ts';
+	import NeedsYou from './NeedsYou.svelte';
+	import NowCard from './NowCard.svelte';
+	import TimeSuggestions from './TimeSuggestions.svelte';
+	import type { PipelineStage } from '#lib/shared/domain/constants.ts';
 
-	let { projects, activity }: { projects: ProjectSummary[]; activity: PageView<Activity> } =
-		$props();
+	let {
+		projects,
+		activity,
+		inbox,
+		waiting,
+		focus,
+		suggestions,
+		awaiting,
+		stages,
+		name
+	}: {
+		projects: ProjectSummary[];
+		activity: PageView<Activity>;
+		inbox: InboxItem[];
+		waiting: WaitingItem[];
+		focus: Focus;
+		suggestions: TimeSuggestion[];
+		awaiting: Invoice[];
+		stages: Record<string, PipelineStage>;
+		name: string | null;
+	} = $props();
+
+	let greeting = $state('Hello');
+	onMount(() => {
+		const hour = new Date().getHours();
+		greeting =
+			hour < 5
+				? 'Good night'
+				: hour < 12
+					? 'Good morning'
+					: hour < 18
+						? 'Good afternoon'
+						: 'Good evening';
+	});
 
 	const order = useProjectOrder(() => projects);
 	const { sortable } = order;
@@ -20,19 +66,21 @@
 </script>
 
 {#snippet dropBar()}
-	<div class="absolute -inset-y-1 -left-2.5 w-0.5 rounded-full bg-brand" aria-hidden="true"></div>
+	<div class="absolute inset-x-0 -top-px z-10 h-0.5 bg-brand" aria-hidden="true"></div>
 {/snippet}
 
-<div class="space-y-8">
-	<PageHeader title="Projects">
-		{#snippet description()}
-			Track what AI agents plan and ship. Each epic shows a Dev → Tests → Deploy board, with specs
-			translated for humans.
-		{/snippet}
+<div class="mx-auto max-w-5xl space-y-8">
+	<PageHeader title={name ? `${greeting}, ${name}` : greeting}>
 		{#snippet actions()}<CreateProjectDialog />{/snippet}
 	</PageHeader>
 
-	<div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+	<NowCard {focus} />
+
+	<TimeSuggestions {suggestions} />
+
+	<NeedsYou items={inbox} {waiting} {awaiting} />
+
+	<div class="space-y-8">
 		<Section title="All projects" count={projects.length}>
 			{#if projects.length === 0}
 				<EmptyState
@@ -43,15 +91,13 @@
 					{#snippet action()}<CreateProjectDialog />{/snippet}
 				</EmptyState>
 			{:else}
-				<div
-					class="grid gap-4 sm:grid-cols-2"
-					{@attach sortable.zone(PROJECT_ZONE, { grid: true })}
-				>
+				<div class="divide-y divide-border border-y" {@attach sortable.zone(PROJECT_ZONE)}>
 					{#each order.projects as project, index (project.id)}
-						<div class="relative flex">
+						<div class="relative">
 							{#if dropBefore === project.id}{@render dropBar()}{/if}
 							<ProjectCard
 								{project}
+								stage={stages[project.id]}
 								href={resolve('/projects/[project]', { project: project.key })}
 								class={cn(
 									'flex-1 cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]',
@@ -61,7 +107,7 @@
 							/>
 							{#if dropBefore === null && index === order.projects.length - 1}
 								<div
-									class="absolute -inset-y-1 -right-2.5 w-0.5 rounded-full bg-brand"
+									class="absolute inset-x-0 -bottom-px z-10 h-0.5 bg-brand"
 									aria-hidden="true"
 								></div>
 							{/if}

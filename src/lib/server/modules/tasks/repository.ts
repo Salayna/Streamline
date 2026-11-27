@@ -1,5 +1,5 @@
-import type { Priority, WorkStatus } from '#lib/shared/domain/constants.ts';
-import type { ExternalRef, Task } from '#lib/shared/domain/types.ts';
+import type { Priority, WaitingOn, WorkStatus } from '#lib/shared/domain/constants.ts';
+import type { ExternalRef, Task, WaitingItem, FocusItem } from '#lib/shared/domain/types.ts';
 import { all, fromJson, one, run, toJson, type Db } from '../../db/connection.ts';
 
 interface TaskRow {
@@ -21,6 +21,7 @@ interface TaskRow {
 	blocked_at: string | null;
 	blocked_by: string | null;
 	block_reason: string | null;
+	waiting_on: string | null;
 	created_at: string;
 	updated_at: string;
 }
@@ -46,6 +47,7 @@ const toTask = (row: TaskRow): Task => ({
 	blockedAt: row.blocked_at,
 	blockedBy: row.blocked_by,
 	blockReason: row.block_reason,
+	waitingOn: row.waiting_on as WaitingOn | null,
 	createdAt: row.created_at,
 	updatedAt: row.updated_at
 });
@@ -67,6 +69,71 @@ export class TaskRepository {
 			`${SELECT_TASK} JOIN epics e ON e.id = t.epic_id WHERE e.project_id = :projectId`,
 			{ projectId }
 		).map(toTask);
+	}
+
+	/** Blocked tasks that are not cancelled, oldest first. */
+	listWaiting(waitingOn?: WaitingOn): WaitingItem[] {
+		return all<{
+			key: string;
+			title: string;
+			epic_key: string;
+			project_key: string;
+			project_name: string;
+			waiting_on: string | null;
+			block_reason: string | null;
+			blocked_at: string;
+		}>(
+			this.db,
+			`SELECT t.key, t.title, e.key AS epic_key, p.key AS project_key, p.name AS project_name,
+			 t.waiting_on, t.block_reason, t.blocked_at
+			 FROM tasks t JOIN epics e ON e.id = t.epic_id JOIN projects p ON p.id = e.project_id
+			 WHERE t.blocked_at IS NOT NULL AND t.cancelled_at IS NULL
+			 ${waitingOn ? 'AND t.waiting_on = :waitingOn' : ''}
+			 ORDER BY t.blocked_at`,
+			waitingOn ? { waitingOn } : {}
+		).map((row) => ({
+			key: row.key,
+			title: row.title,
+			epicKey: row.epic_key,
+			projectKey: row.project_key,
+			projectName: row.project_name,
+			waitingOn: row.waiting_on as WaitingOn | null,
+			reason: row.block_reason,
+			since: row.blocked_at
+		}));
+	}
+
+	/** Open tasks of active projects that are not blocked, in the order to work on them. */
+	listOpen(): (Omit<FocusItem, 'status'> & { stages: string[]; updatedAt: string })[] {
+		return all<{
+			key: string;
+			title: string;
+			dev_status: string;
+			test_status: string;
+			deploy_status: string;
+			updated_at: string;
+			epic_key: string;
+			project_key: string;
+			project_name: string;
+		}>(
+			this.db,
+			`SELECT t.key, t.title, t.dev_status, t.test_status, t.deploy_status, t.updated_at,
+			 e.key AS epic_key, p.key AS project_key, p.name AS project_name
+			 FROM tasks t JOIN epics e ON e.id = t.epic_id JOIN projects p ON p.id = e.project_id
+			 LEFT JOIN project_business pb ON pb.project_id = p.id
+			 WHERE t.cancelled_at IS NULL AND t.blocked_at IS NULL AND e.archived_at IS NULL
+			 AND NOT (t.dev_status = 'done' AND t.test_status = 'done' AND t.deploy_status = 'done')
+			 AND COALESCE(pb.stage, 'active') = 'active'
+			 ORDER BY p.position, e.position, t.position`
+		).map((row) => ({
+			key: row.key,
+			title: row.title,
+			epicKey: row.epic_key,
+			projectKey: row.project_key,
+			projectName: row.project_name,
+			stages: [row.dev_status, row.test_status, row.deploy_status],
+			updatedAt: row.updated_at
+		}));
 	}
 
 	find(idOrKey: string): Task | undefined {
@@ -114,9 +181,9 @@ export class TaskRepository {
 		run(
 			this.db,
 			`INSERT INTO tasks (id, epic_id, key, title, description, summary, priority, assignee, dev_status,
-			 test_status, deploy_status, external_ref, position, cancelled_at, blocked_at, blocked_by, block_reason, created_at, updated_at)
+			 test_status, deploy_status, external_ref, position, cancelled_at, blocked_at, blocked_by, block_reason, waiting_on, created_at, updated_at)
 			 VALUES (:id, :epicId, :key, :title, :description, :summary, :priority, :assignee, :dev, :test,
-			 :deploy, :externalRef, :position, :cancelledAt, :blockedAt, :blockedBy, :blockReason, :createdAt, :updatedAt)`,
+			 :deploy, :externalRef, :position, :cancelledAt, :blockedAt, 			 :blockedBy, :blockReason, :waitingOn, :createdAt, :updatedAt)`,
 			{ ...this.#params(task), epicId: task.epicId, key: task.key, createdAt: task.createdAt }
 		);
 	}
@@ -127,7 +194,7 @@ export class TaskRepository {
 			`UPDATE tasks SET epic_id = :epicId, title = :title, description = :description, summary = :summary,
 			 priority = :priority, assignee = :assignee, dev_status = :dev, test_status = :test, deploy_status = :deploy,
 			 external_ref = :externalRef, position = :position, cancelled_at = :cancelledAt, blocked_at = :blockedAt,
-			 blocked_by = :blockedBy, block_reason = :blockReason, updated_at = :updatedAt WHERE id = :id`,
+			 blocked_by = :blockedBy, block_reason = :blockReason, waiting_on = :waitingOn, updated_at = :updatedAt WHERE id = :id`,
 			this.#params(task)
 		);
 	}
@@ -158,6 +225,7 @@ export class TaskRepository {
 			blockedAt: task.blockedAt,
 			blockedBy: task.blockedBy,
 			blockReason: task.blockReason,
+			waitingOn: task.waitingOn,
 			updatedAt: task.updatedAt
 		};
 	}

@@ -6,6 +6,24 @@ A dev dashboard that tracks work planned and executed by AI agents, and translat
   **stages — Dev, Tests, Deploy** — and each stage is **To do, In progress or Done**.
 - **Specs** (markdown, any number per project, epic or task; project specs open from the Specs button under the project description) are shown in an extensible viewer, and translated into a
   **human brief**: what changes, why, how we know it is done, risks, open questions, and a glossary.
+- **HTML artifacts.** A spec of kind _Artifact_ holds one self-contained HTML page (an app, report or prototype), shown
+  in a sandboxed frame with no network access. The page keeps data in Briefline's own SQLite database with
+  `await briefline.db.set(collection, id, data)`, `get`, `list(collection)` and `delete`, so it needs no external database.
+  Agents publish one with `add_spec { kind: "artifact", content: "<html>…" }`; the same data is reachable over REST
+  (`/api/v1/specs/{spec}/data/{collection}/{doc}`).
+- **Work as an independent developer.** Everything below lives in Briefline's own database; none of it needs an
+  external tool.
+  - _Waiting._ A blocked task says who it waits on (you, the client or someone else); the home page lists what waits on
+    you and on others, and a **Now** card suggests one task to start.
+  - _Clients and status page._ Clients carry an hourly rate; a project has a client, a budget and a pipeline stage
+    (lead, quoted, active, done). Each project can share a public read-only status page (`/share/<token>`: progress,
+    what shipped this week, what you need from the client) and a paste-ready weekly update.
+  - _Time._ One timer at a time (shown in the sidebar), manual logging, task estimates, and a per-project view of tracked
+    time, its value at the client rate and the budget used against the work done.
+  - _Quotes and invoices._ Draft an invoice from the unbilled time and scope changes (never billed twice), edit lines and
+    tax, and print or save it as a PDF. Accepting a quote moves the project to active.
+  - _Reuse and handover._ Save an epic as a template and start new epics from it; download a project's handover as
+    markdown.
 - **Threads.** Before starting an epic, agents ask what is unclear (`add_epic_questions`), and you can open threads yourself with
   New thread. Both sides add replies over time (`reply_to_question`) so knowledge is kept; you answer or ignore a thread in the
   Threads dialog on the epic page. While an epic has open threads its tasks can't be started (HTTP 409 `open_questions`);

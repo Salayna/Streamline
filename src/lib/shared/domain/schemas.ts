@@ -6,7 +6,11 @@ import {
 	PROFILE_ROLES,
 	QUESTION_STATUSES,
 	SPEC_KINDS,
+	INVOICE_KINDS,
+	INVOICE_STATUSES,
+	PIPELINE_STAGES,
 	STAGES,
+	WAITING_ON,
 	WORK_STATUSES
 } from './constants.ts';
 
@@ -160,7 +164,103 @@ export const cancelTaskSchema = z.object({
 		.describe('Why the task was dropped; recorded in the activity log and ticket comment')
 });
 
+const clientFields = {
+	name: text(200).min(1),
+	email: text(200).nullable(),
+	notes: text(10_000),
+	rateCents: z.number().int().min(0).nullable().describe('Hourly rate in cents of the currency'),
+	currency: z
+		.string()
+		.trim()
+		.toUpperCase()
+		.regex(/^[A-Z]{3}$/)
+		.describe('ISO 4217 code, e.g. EUR')
+};
+
+export const createClientSchema = z.object({
+	...clientFields,
+	email: clientFields.email.default(null),
+	notes: clientFields.notes.default(''),
+	rateCents: clientFields.rateCents.default(null),
+	currency: clientFields.currency.default('EUR')
+});
+
+export const updateClientSchema = z.object(clientFields).partial();
+
+export const projectBusinessSchema = z
+	.object({
+		client: z.string().min(1).nullable().describe('Client id, or null to detach'),
+		budgetCents: z.number().int().min(0).nullable(),
+		stage: z.enum(PIPELINE_STAGES)
+	})
+	.partial();
+
+const invoiceLineSchema = z.object({
+	description: text(500).min(1),
+	quantity: z.number().min(0).max(100_000),
+	unitCents: z.number().int().min(0)
+});
+
+const invoiceFields = {
+	status: z.enum(INVOICE_STATUSES),
+	issueDate: isoDate,
+	dueDate: isoDate.nullable(),
+	lines: z.array(invoiceLineSchema).max(200),
+	taxPercent: z.number().min(0).max(100).describe('VAT or sales tax in percent'),
+	notes: text(5000).describe('Payment details and terms shown on the document')
+};
+
+export const createInvoiceSchema = z.object({
+	kind: z.enum(INVOICE_KINDS).default('invoice'),
+	project: z
+		.string()
+		.min(1)
+		.optional()
+		.describe('Project key; its client is used unless client is set'),
+	client: z.string().min(1).optional().describe('Client id'),
+	issueDate: invoiceFields.issueDate.optional(),
+	dueDate: invoiceFields.dueDate.optional(),
+	lines: invoiceFields.lines.default([]),
+	taxPercent: invoiceFields.taxPercent.default(0),
+	notes: invoiceFields.notes.default('')
+});
+
+export const updateInvoiceSchema = z.object(invoiceFields).partial();
+
+export const scopeChangeSchema = z.object({
+	description: text(500).min(1),
+	amountCents: z.number().int().describe('Extra price in cents; negative for a credit')
+});
+
+export const saveTemplateSchema = z.object({
+	name: text(100).min(1)
+});
+
+export const planDaySchema = z.object({
+	day: isoDate.nullable().describe('The day to work on the task, or null to unplan it')
+});
+
+export const saveDigestSchema = z.object({
+	markdown: text(20_000).min(1).describe('The weekly update for the client, markdown')
+});
+
+export const logTimeSchema = z.object({
+	minutes: z
+		.number()
+		.int()
+		.min(1)
+		.max(24 * 60)
+		.describe('Time spent, in minutes'),
+	note: text(500).default('')
+});
+
 export const blockTaskSchema = z.object({
+	waitingOn: z
+		.enum(WAITING_ON)
+		.optional()
+		.describe(
+			'Who the task waits on: you (the user), client or other; shown in their Waiting list'
+		),
 	reason: text(2000)
 		.optional()
 		.describe('Why the task is blocked; recorded in the activity log and shown on the task')
@@ -326,6 +426,16 @@ export type UpdateEpicInput = z.input<typeof updateEpicSchema>;
 export type CreateTaskInput = z.input<typeof createTaskSchema>;
 export type UpdateTaskInput = z.input<typeof updateTaskSchema>;
 export type CancelTaskInput = z.input<typeof cancelTaskSchema>;
+export type CreateClientInput = z.input<typeof createClientSchema>;
+export type UpdateClientInput = z.input<typeof updateClientSchema>;
+export type ProjectBusinessInput = z.input<typeof projectBusinessSchema>;
+export type CreateInvoiceInput = z.input<typeof createInvoiceSchema>;
+export type UpdateInvoiceInput = z.input<typeof updateInvoiceSchema>;
+export type ScopeChangeInput = z.input<typeof scopeChangeSchema>;
+export type SaveTemplateInput = z.input<typeof saveTemplateSchema>;
+export type PlanDayInput = z.input<typeof planDaySchema>;
+export type SaveDigestInput = z.input<typeof saveDigestSchema>;
+export type LogTimeInput = z.input<typeof logTimeSchema>;
 export type BlockTaskInput = z.input<typeof blockTaskSchema>;
 export type SetStageStatusInput = z.input<typeof setStageStatusSchema>;
 export type MoveProjectInput = z.input<typeof moveProjectSchema>;

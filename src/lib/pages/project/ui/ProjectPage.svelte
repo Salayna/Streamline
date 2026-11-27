@@ -27,6 +27,7 @@
 	import { ToneBadge } from '#lib/shared/ui/tone-badge/index.ts';
 	import type { PullStatus } from '#lib/shared/domain/pull-status.ts';
 	import { TicketPullStatus } from '#lib/features/pull-tickets/index.ts';
+	import { FromTemplateButton } from '#lib/features/epic-templates/index.ts';
 	import { ArchiveDoneEpicsButton, RestoreEpicButton } from '#lib/features/archive-epics/index.ts';
 	import { EpicFormDialog } from '#lib/features/epic-form/index.ts';
 	import { ActivityFeed } from '#lib/widgets/activity-feed/index.ts';
@@ -88,6 +89,7 @@
 				projectKey={project.key}
 				count={epics.filter((e) => e.progress.status === 'done').length}
 			/>
+			<FromTemplateButton projectKey={project.key} />
 			<Button
 				href={resolve('/projects/[project]/settings', { project: project.key })}
 				variant="outline"><SettingsIcon />Settings</Button

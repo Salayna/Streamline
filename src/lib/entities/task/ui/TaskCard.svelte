@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { displayKey, displayKeyTitle } from '#lib/shared/domain/display-key.ts';
+	import { WAITING_ON_LABELS } from '#lib/shared/domain/constants.ts';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import HandIcon from '@lucide/svelte/icons/hand';
@@ -42,7 +43,11 @@
 			{#if task.cancelledAt}
 				<ToneBadge tone="neutral">Cancelled</ToneBadge>
 			{:else if task.blockedAt}
-				<ToneBadge tone="warning"><HandIcon class="size-3" />Blocked</ToneBadge>
+				<ToneBadge tone="warning"
+					><HandIcon class="size-3" />{task.waitingOn
+						? `Waiting · ${WAITING_ON_LABELS[task.waitingOn]}`
+						: 'Blocked'}</ToneBadge
+				>
 			{/if}
 		</div>
 		{#if actions}

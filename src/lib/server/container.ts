@@ -4,10 +4,22 @@ import type { Repositories, ServiceDeps } from './core/deps.ts';
 import { EventBus } from './core/events.ts';
 import { ActivityRepository } from './modules/activity/repository.ts';
 import { ActivityService } from './modules/activity/service.ts';
+import { ArtifactDataRepository } from './modules/artifact-data/repository.ts';
+import { ArtifactDataService } from './modules/artifact-data/service.ts';
 import { AttachmentRepository } from './modules/attachments/repository.ts';
 import { AttachmentService } from './modules/attachments/service.ts';
 import { ClaudeTranslator } from './modules/briefs/claude-translator.ts';
 import { BriefService } from './modules/briefs/service.ts';
+import { BusinessRepository } from './modules/business/repository.ts';
+import { BusinessService } from './modules/business/service.ts';
+import { TimeRepository } from './modules/time/repository.ts';
+import { TimeService } from './modules/time/service.ts';
+import { InvoiceRepository } from './modules/invoices/repository.ts';
+import { InvoiceService } from './modules/invoices/service.ts';
+import { TemplateRepository } from './modules/templates/repository.ts';
+import { TemplateService } from './modules/templates/service.ts';
+import { PlannerRepository } from './modules/planner/repository.ts';
+import { PlannerService } from './modules/planner/service.ts';
 import { CommentRepository } from './modules/comments/repository.ts';
 import { CommentService } from './modules/comments/service.ts';
 import { EpicRepository } from './modules/epics/repository.ts';
@@ -66,6 +78,12 @@ export function createContainer(
 		comments: new CommentRepository(db),
 		attachments: new AttachmentRepository(db),
 		specs: new SpecRepository(db),
+		artifactData: new ArtifactDataRepository(db),
+		business: new BusinessRepository(db),
+		time: new TimeRepository(db),
+		invoices: new InvoiceRepository(db),
+		templates: new TemplateRepository(db),
+		planner: new PlannerRepository(db),
 		questions: new QuestionRepository(db),
 		activity: new ActivityRepository(db),
 		inbox: new InboxRepository(db),
@@ -114,6 +132,12 @@ export function createContainer(
 		comments,
 		search: new TicketSearchService(deps),
 		specs,
+		artifactData: new ArtifactDataService(deps),
+		business: new BusinessService(deps, clock),
+		time: new TimeService(deps),
+		invoices: new InvoiceService(deps, specs),
+		templates: new TemplateService(deps, epics),
+		planner: new PlannerService(deps, clock),
 		questions: new QuestionService(deps),
 		briefs,
 		activity,

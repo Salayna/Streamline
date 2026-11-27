@@ -1,6 +1,8 @@
 <script lang="ts">
 	import HandIcon from '@lucide/svelte/icons/hand';
 	import LockOpenIcon from '@lucide/svelte/icons/lock-open';
+	import { WAITING_ON, WAITING_ON_LABELS, type WaitingOn } from '#lib/shared/domain/constants.ts';
+	import { ChoiceSelect } from '#lib/shared/ui/choice-select/index.ts';
 	import { displayKey } from '#lib/shared/domain/display-key.ts';
 	import type { Task } from '#lib/shared/domain/types.ts';
 	import * as Dialog from '#lib/shared/ui/primitives/dialog/index.js';
@@ -13,6 +15,7 @@
 
 	let open = $state(false);
 	let reason = $state('');
+	let waitingOn = $state<WaitingOn>('client');
 	let busy = $state(false);
 
 	async function unblock() {
@@ -30,7 +33,7 @@
 		busy = true;
 		const outcome = await runOperation(
 			'update_task',
-			{ task: task.id, blocked: true, blockReason: reason.trim() || undefined },
+			{ task: task.id, blocked: true, blockReason: reason.trim() || undefined, waitingOn },
 			{ success: `Blocked ${displayKey(task)}` }
 		);
 		busy = false;
@@ -61,6 +64,13 @@
 						start.
 					</Dialog.Description>
 				</Dialog.Header>
+				<Field label="Waiting on" for="block-waiting-on">
+					<ChoiceSelect
+						id="block-waiting-on"
+						bind:value={waitingOn}
+						options={WAITING_ON.map((value) => ({ value, label: WAITING_ON_LABELS[value] }))}
+					/>
+				</Field>
 				<Field
 					label="Reason"
 					for="block-reason"

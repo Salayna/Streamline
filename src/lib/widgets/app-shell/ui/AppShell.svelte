@@ -4,11 +4,14 @@
 	import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
 	import InboxIcon from '@lucide/svelte/icons/inbox';
 	import HistoryIcon from '@lucide/svelte/icons/history';
+	import UsersIcon from '@lucide/svelte/icons/users-round';
+	import ReceiptIcon from '@lucide/svelte/icons/receipt-text';
+	import CalendarIcon from '@lucide/svelte/icons/calendar-days';
 	import UserIcon from '@lucide/svelte/icons/user-round';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { EpicSummary, ProjectSummary } from '#lib/shared/domain/types.ts';
+	import type { EpicSummary, ProjectSummary, RunningTimer } from '#lib/shared/domain/types.ts';
 	import * as Sheet from '#lib/shared/ui/primitives/sheet/index.js';
 	import { Button } from '#lib/shared/ui/primitives/button/index.js';
 	import { cn } from '#lib/shared/lib/utils.ts';
@@ -24,6 +27,7 @@
 	} from '#lib/shared/lib/sidebar-width.ts';
 	import { QuickJumpTrigger } from '#lib/features/quick-jump/index.ts';
 	import LiveActivityPanel from './LiveActivityPanel.svelte';
+	import TimerBar from './TimerBar.svelte';
 	import ProjectNav from './ProjectNav.svelte';
 	import Brand from '#lib/shared/ui/brand/Brand.svelte';
 
@@ -33,10 +37,11 @@
 		activeEpics: EpicSummary[];
 		profileName: string | null;
 		inboxCount: number;
+		timer: RunningTimer | null;
 		children: Snippet;
 	}
 
-	let { projects, activeProjectKey, activeEpics, profileName, inboxCount, children }: Props =
+	let { projects, activeProjectKey, activeEpics, profileName, inboxCount, timer, children }: Props =
 		$props();
 	let mobileOpen = $state(false);
 	let sidebarWidth = $state(SIDEBAR_DEFAULT);
@@ -102,6 +107,24 @@
 			match: (p: string) => p.startsWith('/inbox')
 		},
 		{
+			href: resolve('/week'),
+			label: 'Week',
+			icon: CalendarIcon,
+			match: (p: string) => p.startsWith('/week')
+		},
+		{
+			href: resolve('/clients'),
+			label: 'Clients',
+			icon: UsersIcon,
+			match: (p: string) => p.startsWith('/clients')
+		},
+		{
+			href: resolve('/invoices'),
+			label: 'Invoices',
+			icon: ReceiptIcon,
+			match: (p: string) => p.startsWith('/invoices')
+		},
+		{
 			href: resolve('/sessions'),
 			label: 'Sessions',
 			icon: HistoryIcon,
@@ -143,6 +166,7 @@
 			{/each}
 		</nav>
 		<ProjectNav {projects} {activeProjectKey} {activeEpics} {onnavigate} />
+		<TimerBar {timer} {onnavigate} />
 		<LiveActivityPanel {onnavigate} />
 		<div class="flex items-center justify-between gap-2 border-t pt-2">
 			<span class="flex min-w-0 items-center gap-2 px-2 py-1 text-sm text-muted-foreground">
@@ -164,10 +188,13 @@
 {/snippet}
 
 <div
-	class="min-h-dvh md:grid md:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]"
+	class="min-h-dvh md:grid md:grid-cols-[var(--sidebar-w)_minmax(0,1fr)] print:block"
 	style="--sidebar-w: {sidebarWidth}px"
 >
-	<aside class="sticky top-0 hidden h-dvh border-r bg-sidebar md:block" aria-label="Sidebar">
+	<aside
+		class="sticky top-0 hidden h-dvh border-r bg-sidebar md:block print:hidden"
+		aria-label="Sidebar"
+	>
 		{@render sidebar()}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
@@ -194,7 +221,7 @@
 
 	<div class="flex min-w-0 flex-col">
 		<header
-			class="sticky top-0 z-40 flex h-12 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur md:hidden"
+			class="sticky top-0 z-40 flex h-12 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur md:hidden print:hidden"
 		>
 			<Sheet.Root bind:open={mobileOpen}>
 				<Sheet.Trigger>
@@ -211,7 +238,7 @@
 			</Sheet.Root>
 			<a href={resolve('/')} aria-label="Briefline home"><Brand compact /></a>
 		</header>
-		<main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-8 md:py-8">
+		<main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-8 md:py-8 print:p-0">
 			{@render children()}
 		</main>
 	</div>

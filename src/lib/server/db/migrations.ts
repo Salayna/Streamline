@@ -333,6 +333,125 @@ export const MIGRATIONS: Migration[] = [
 	ALTER TABLE tasks ADD COLUMN blocked_at TEXT;
 	ALTER TABLE tasks ADD COLUMN blocked_by TEXT;
 	ALTER TABLE tasks ADD COLUMN block_reason TEXT;
+	`,
+	`
+	CREATE TABLE artifact_docs (
+		spec_id TEXT NOT NULL REFERENCES specs(id) ON DELETE CASCADE,
+		collection TEXT NOT NULL,
+		doc_id TEXT NOT NULL,
+		data TEXT NOT NULL,
+		updated_at TEXT NOT NULL,
+		PRIMARY KEY (spec_id, collection, doc_id)
+	);
+	`,
+	`
+	ALTER TABLE tasks ADD COLUMN waiting_on TEXT;
+	`,
+	`
+	CREATE TABLE clients (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		email TEXT,
+		notes TEXT NOT NULL DEFAULT '',
+		rate_cents INTEGER,
+		currency TEXT NOT NULL DEFAULT 'EUR',
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	);
+
+	CREATE TABLE project_business (
+		project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+		client_id TEXT REFERENCES clients(id) ON DELETE SET NULL,
+		share_token TEXT UNIQUE,
+		budget_cents INTEGER,
+		stage TEXT NOT NULL DEFAULT 'active'
+	);
+	`,
+	`
+	CREATE TABLE time_entries (
+		id TEXT PRIMARY KEY,
+		task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+		started_at TEXT NOT NULL,
+		ended_at TEXT,
+		minutes INTEGER,
+		note TEXT NOT NULL DEFAULT '',
+		source TEXT NOT NULL DEFAULT 'timer'
+	);
+	CREATE INDEX time_entries_task ON time_entries(task_id);
+	-- At most one timer runs at a time.
+	CREATE UNIQUE INDEX time_entries_running ON time_entries((1)) WHERE ended_at IS NULL;
+	`,
+	`
+	CREATE TABLE invoices (
+		id TEXT PRIMARY KEY,
+		number TEXT NOT NULL UNIQUE,
+		kind TEXT NOT NULL DEFAULT 'invoice',
+		status TEXT NOT NULL DEFAULT 'draft',
+		client_id TEXT REFERENCES clients(id) ON DELETE SET NULL,
+		project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+		client_name TEXT,
+		client_email TEXT,
+		currency TEXT NOT NULL,
+		issue_date TEXT NOT NULL,
+		due_date TEXT,
+		lines TEXT NOT NULL DEFAULT '[]',
+		tax_percent REAL NOT NULL DEFAULT 0,
+		notes TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	);
+	CREATE INDEX invoices_project ON invoices(project_id);
+
+	CREATE TABLE scope_changes (
+		id TEXT PRIMARY KEY,
+		project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+		description TEXT NOT NULL,
+		amount_cents INTEGER NOT NULL,
+		invoice_id TEXT REFERENCES invoices(id) ON DELETE SET NULL,
+		created_at TEXT NOT NULL
+	);
+	CREATE INDEX scope_changes_project ON scope_changes(project_id);
+
+	ALTER TABLE time_entries ADD COLUMN invoice_id TEXT REFERENCES invoices(id) ON DELETE SET NULL;
+	`,
+	`
+	CREATE TABLE task_estimates (
+		task_id TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+		minutes INTEGER NOT NULL
+	);
+
+	CREATE TABLE epic_templates (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL UNIQUE,
+		data TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	);
+	`,
+	`
+	CREATE TABLE time_suggestions_handled (
+		session_id TEXT NOT NULL,
+		task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+		handled_at TEXT NOT NULL,
+		PRIMARY KEY (session_id, task_id)
+	);
+
+	CREATE TABLE digest_drafts (
+		project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+		markdown TEXT NOT NULL,
+		drafted_by TEXT NOT NULL,
+		drafted_at TEXT NOT NULL
+	);
+
+	CREATE TABLE plan_items (
+		task_id TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+		day TEXT NOT NULL
+	);
+	CREATE INDEX plan_items_day ON plan_items(day);
+
+	CREATE TABLE app_settings (
+		key TEXT PRIMARY KEY,
+		value TEXT NOT NULL
+	);
 	`
 ];
 

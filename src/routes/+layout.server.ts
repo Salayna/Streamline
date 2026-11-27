@@ -2,14 +2,16 @@ import type { LayoutServerLoad } from './$types';
 import { app } from '#lib/server/runtime.ts';
 
 export const load: LayoutServerLoad = ({ params, url, cookies }) => {
-	if (url.pathname === '/login')
+	if (url.pathname === '/login' || url.pathname.startsWith('/share/'))
 		return {
 			projects: [],
 			activeProjectKey: null,
 			activeEpics: [],
 			profile: null,
 			presence: null,
-			inboxCount: 0
+			inboxCount: 0,
+			timer: null,
+			templates: []
 		};
 	const projects = app().projects.list();
 	const projectParam = 'project' in params ? params.project : undefined;
@@ -30,6 +32,8 @@ export const load: LayoutServerLoad = ({ params, url, cookies }) => {
 		activeEpics: active ? app().epics.list(active.id) : [],
 		profile: app().profile.get(),
 		presence: app().presence.snapshot(),
-		inboxCount: app().inbox.count('dashboard')
+		inboxCount: app().inbox.count('dashboard'),
+		timer: app().time.running(),
+		templates: app().templates.list()
 	};
 };

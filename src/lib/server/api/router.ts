@@ -7,11 +7,14 @@ interface Route {
 	params: string[];
 }
 
-const routes: Route[] = operations.map((op) => ({
-	op,
-	params: [...op.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]),
-	pattern: new RegExp(`^${op.path.replace(/\{\w+\}/g, '([^/]+)')}/?$`)
-}));
+// Fixed paths come before parameterised ones, so /invoices/awaiting is not read as /invoices/{invoice}.
+const routes: Route[] = operations
+	.map((op) => ({
+		op,
+		params: [...op.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]),
+		pattern: new RegExp(`^${op.path.replace(/\{\w+\}/g, '([^/]+)')}/?$`)
+	}))
+	.sort((a, b) => a.params.length - b.params.length);
 
 export type RouteMatch =
 	{ op: Operation; params: Record<string, string> } | { allowed: HttpMethod[] } | null;

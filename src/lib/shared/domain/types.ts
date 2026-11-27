@@ -7,7 +7,11 @@ import type {
 	QuestionStatus,
 	SpecKind,
 	Stage,
+	InvoiceKind,
+	InvoiceStatus,
+	PipelineStage,
 	SyncJobStatus,
+	WaitingOn,
 	WorkStatus
 } from './constants.ts';
 
@@ -120,8 +124,197 @@ export interface Task {
 	blockedAt: ISODate | null;
 	blockedBy: string | null;
 	blockReason: string | null;
+	/** Who a blocked task waits on. */
+	waitingOn: WaitingOn | null;
 	createdAt: ISODate;
 	updatedAt: ISODate;
+}
+
+export interface InvoiceLine {
+	description: string;
+	/** Hours or units; fractions allowed. */
+	quantity: number;
+	unitCents: number;
+}
+
+export interface Invoice {
+	id: string;
+	number: string;
+	kind: InvoiceKind;
+	status: InvoiceStatus;
+	clientId: string | null;
+	projectId: string | null;
+	/** Copied when the document is made, so it does not change if the client is edited later. */
+	clientName: string | null;
+	clientEmail: string | null;
+	currency: string;
+	issueDate: ISODate;
+	dueDate: ISODate | null;
+	lines: InvoiceLine[];
+	taxPercent: number;
+	notes: string;
+	subtotalCents: number;
+	taxCents: number;
+	totalCents: number;
+	createdAt: ISODate;
+	updatedAt: ISODate;
+}
+
+export interface ScopeChange {
+	id: string;
+	projectId: string;
+	description: string;
+	amountCents: number;
+	invoiceId: string | null;
+	createdAt: ISODate;
+}
+
+/** Agent work on a task that nobody logged time for yet. */
+export interface TimeSuggestion {
+	sessionId: string;
+	actor: string;
+	taskKey: string;
+	taskTitle: string;
+	epicKey: string;
+	projectKey: string;
+	minutes: number;
+	at: ISODate;
+}
+
+export interface ClientDigest {
+	markdown: string;
+	/** agent: written by an agent with save_client_digest; auto: built from the plan and the waiting tasks. */
+	source: 'agent' | 'auto';
+	draftedBy: string | null;
+	draftedAt: ISODate | null;
+}
+
+export interface PlannedTask {
+	key: string;
+	title: string;
+	epicKey: string;
+	projectKey: string;
+	projectName: string;
+	clientName: string | null;
+}
+
+export interface PlanWeek {
+	days: { day: string; planned: PlannedTask[]; trackedMinutes: number }[];
+	/** Clients with an active project, against how many you chose to juggle. */
+	activeClients: { names: string[]; cap: number };
+}
+
+export interface EpicTemplate {
+	id: string;
+	name: string;
+	createdAt: ISODate;
+	taskCount: number;
+	specCount: number;
+}
+
+export interface TimeEntry {
+	id: string;
+	taskId: string;
+	startedAt: ISODate;
+	/** Null while the timer runs. */
+	endedAt: ISODate | null;
+	minutes: number | null;
+	note: string;
+	source: 'timer' | 'manual';
+}
+
+/** The running timer, with the task it belongs to. */
+export interface RunningTimer {
+	entryId: string;
+	startedAt: ISODate;
+	taskKey: string;
+	taskTitle: string;
+	epicKey: string;
+	projectKey: string;
+}
+
+export interface ProjectTime {
+	minutes: number;
+	rateCents: number | null;
+	currency: string;
+	/** Minutes times the client's rate, in cents; null without a rate. */
+	valueCents: number | null;
+	budgetCents: number | null;
+	/** Share of the budget the tracked time is worth, in percent; null without a budget or rate. */
+	budgetUsedPercent: number | null;
+	progressPercent: number;
+	/** Estimates of the tasks that have one, and the time tracked on those same tasks. */
+	estimateMinutes: number;
+	trackedOnEstimatedMinutes: number;
+	byTask: { key: string; title: string; minutes: number }[];
+}
+
+export interface Client {
+	id: string;
+	name: string;
+	email: string | null;
+	notes: string;
+	/** Hourly rate in cents of the currency. */
+	rateCents: number | null;
+	currency: string;
+	createdAt: ISODate;
+	updatedAt: ISODate;
+}
+
+/** What a freelancer tracks about a project besides the work: who pays, how much, where it stands. */
+export interface ProjectBusiness {
+	projectId: string;
+	clientId: string | null;
+	budgetCents: number | null;
+	stage: PipelineStage;
+	/** Set while the client status page is shared; the page lives at /share/<token>. */
+	shareToken: string | null;
+}
+
+/** What the public client status page shows; nothing internal. */
+export interface ShareView {
+	projectName: string;
+	clientName: string | null;
+	generatedAt: ISODate;
+	percent: number;
+	epics: {
+		title: string;
+		percent: number;
+		tasks: { title: string; status: WorkStatus }[];
+	}[];
+	shippedThisWeek: { title: string; epicTitle: string }[];
+	waitingOnClient: { title: string; reason: string | null; since: ISODate }[];
+	/** The project's quote calculator page, when one is published. */
+	calculatorHtml: string | null;
+}
+
+/** A task you could work on now. */
+export interface FocusItem {
+	key: string;
+	title: string;
+	epicKey: string;
+	projectKey: string;
+	projectName: string;
+	status: WorkStatus;
+}
+
+export interface Focus {
+	/** Best first: what is already started, then what is next in line. */
+	candidates: FocusItem[];
+	/** Tasks in progress across all projects. */
+	activeCount: number;
+}
+
+/** A blocked task, with where it lives, for the Waiting lists. */
+export interface WaitingItem {
+	key: string;
+	title: string;
+	epicKey: string;
+	projectKey: string;
+	projectName: string;
+	waitingOn: WaitingOn | null;
+	reason: string | null;
+	since: ISODate;
 }
 
 export interface TaskComment {

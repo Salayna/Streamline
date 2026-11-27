@@ -4,7 +4,17 @@ import {
 	createEpicSchema,
 	createProjectSchema,
 	createTicketingConnectionSchema,
+	createClientSchema,
+	createInvoiceSchema,
 	createSpecSchema,
+	planDaySchema,
+	saveDigestSchema,
+	saveTemplateSchema,
+	scopeChangeSchema,
+	updateInvoiceSchema,
+	logTimeSchema,
+	projectBusinessSchema,
+	updateClientSchema,
 	blockTaskSchema,
 	cancelTaskSchema,
 	createTaskSchema,
@@ -28,7 +38,7 @@ import {
 	userProfileSchema,
 	workStatusSchema
 } from '#lib/shared/domain/schemas.ts';
-import { SYNC_JOB_STATUSES } from '#lib/shared/domain/constants.ts';
+import { SYNC_JOB_STATUSES, WAITING_ON } from '#lib/shared/domain/constants.ts';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../modules/activity/repository.ts';
 import { summarySchema } from '../modules/sessions/service.ts';
 import type { Page, Task } from '#lib/shared/domain/types.ts';
@@ -44,6 +54,10 @@ const task = ref('Task (e.g. PMA-12)');
 const question = z.string().min(1).describe('Question id');
 const comment = z.string().min(1).describe('Comment id');
 const spec = z.string().min(1).describe('Spec id');
+const artifactName = z
+	.string()
+	.regex(/^[\w.-]{1,100}$/)
+	.describe('Letters, digits, _ . - only, up to 100 characters');
 const limit = z.coerce.number().int().min(1).max(500).optional();
 const pagedResult = <T>(page: Page<T>, paging: { limit?: number; offset?: number }) =>
 	listedPage(page, {
@@ -429,6 +443,490 @@ export const operations: Operation[] = [
 		input: z.object({ task }),
 		run: (app, { task }) => app.tasks.detail(task)
 	}),
+	// Business: clients, money and the client status page of a project
+	defineOperation({
+		name: 'list_clients',
+		method: 'GET',
+		path: '/clients',
+		tag: 'Clients',
+		summary: 'List the clients',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.business.listClients()
+	}),
+	defineOperation({
+		name: 'create_client',
+		method: 'POST',
+		path: '/clients',
+		tag: 'Clients',
+		summary: 'Create a client with an optional hourly rate',
+		input: createClientSchema,
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, input) => app.business.createClient(input)
+	}),
+	defineOperation({
+		name: 'update_client',
+		method: 'PATCH',
+		path: '/clients/{client}',
+		tag: 'Clients',
+		summary: 'Edit a client',
+		input: updateClientSchema.extend({ client: z.string().min(1).describe('Client id') }),
+		mcp: { hidden: true },
+		run: (app, { client, ...fields }) => app.business.updateClient(client, fields)
+	}),
+	defineOperation({
+		name: 'delete_client',
+		method: 'DELETE',
+		path: '/clients/{client}',
+		tag: 'Clients',
+		summary: 'Delete a client; its projects stay, without a client',
+		input: z.object({ client: z.string().min(1).describe('Client id') }),
+		mcp: { hidden: true },
+		run: (app, { client }) => {
+			app.business.deleteClient(client);
+			return { deleted: true };
+		}
+	}),
+	defineOperation({
+		name: 'get_project_business',
+		method: 'GET',
+		path: '/projects/{project}/business',
+		tag: 'Clients',
+		summary: 'Get the client, budget, pipeline stage and share link of a project',
+		input: z.object({ project }),
+		mcp: { hidden: true },
+		run: (app, { project }) => app.business.business(project)
+	}),
+	defineOperation({
+		name: 'set_project_business',
+		method: 'PATCH',
+		path: '/projects/{project}/business',
+		tag: 'Clients',
+		summary: 'Set the client, budget (cents) and pipeline stage of a project',
+		input: projectBusinessSchema.extend({ project }),
+		mcp: { hidden: true },
+		run: (app, { project, ...fields }) => app.business.setBusiness(project, fields)
+	}),
+	defineOperation({
+		name: 'share_project',
+		method: 'PUT',
+		path: '/projects/{project}/share',
+		tag: 'Clients',
+		summary: 'Turn the public client status page of a project on or off',
+		description:
+			'enabled: true returns shareToken; the page is at /share/<shareToken> and shows progress, what shipped this week and what waits on the client, nothing internal. rotate: true replaces the link. enabled: false removes it.',
+		input: z.object({ project, enabled: z.boolean(), rotate: z.boolean().optional() }),
+		mcp: { hidden: true },
+		run: (app, { project, enabled, rotate }) => app.business.share(project, enabled, rotate)
+	}),
+	defineOperation({
+		name: 'get_client_digest',
+		method: 'GET',
+		path: '/projects/{project}/digest',
+		tag: 'Clients',
+		summary:
+			'The weekly progress update for the client: an agent draft when there is one, else a built one',
+		input: z.object({ project }),
+		mcp: { hidden: true },
+		run: (app, { project }) => app.business.digest(project)
+	}),
+	defineOperation({
+		name: 'save_client_digest',
+		method: 'PUT',
+		path: '/projects/{project}/digest',
+		tag: 'Clients',
+		summary: 'Write the weekly update for the client of a project',
+		description:
+			'Plain language: what shipped this week, what is next, what you need from them. Replaces the built update.',
+		input: saveDigestSchema.extend({ project }),
+		run: (app, { project, ...fields }, { actor }) => app.business.saveDigest(project, fields, actor)
+	}),
+	// Time tracking
+	defineOperation({
+		name: 'start_timer',
+		method: 'POST',
+		path: '/timer/start',
+		tag: 'Time',
+		summary: 'Start the timer on a task; a timer that is already running is stopped first',
+		input: z.object({ task }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { task }) => app.time.start(task)
+	}),
+	defineOperation({
+		name: 'stop_timer',
+		method: 'POST',
+		path: '/timer/stop',
+		tag: 'Time',
+		summary: 'Stop the running timer; returns the finished entry, or null when none runs',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.time.stop()
+	}),
+	defineOperation({
+		name: 'get_running_timer',
+		method: 'GET',
+		path: '/timer',
+		tag: 'Time',
+		summary: 'The running timer and its task, or null',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.time.running()
+	}),
+	defineOperation({
+		name: 'log_time',
+		method: 'POST',
+		path: '/tasks/{task}/time',
+		tag: 'Time',
+		summary: 'Log time you already spent on a task, in minutes',
+		input: logTimeSchema.extend({ task }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { task, ...fields }) => app.time.log(task, fields)
+	}),
+	defineOperation({
+		name: 'list_time',
+		method: 'GET',
+		path: '/tasks/{task}/time',
+		tag: 'Time',
+		summary: 'List the time entries of a task, newest first',
+		input: z.object({ task }),
+		mcp: { hidden: true },
+		run: (app, { task }) => app.time.list(task)
+	}),
+	defineOperation({
+		name: 'delete_time_entry',
+		method: 'DELETE',
+		path: '/time/{entry}',
+		tag: 'Time',
+		summary: 'Delete a time entry',
+		input: z.object({ entry: z.string().min(1).describe('Time entry id') }),
+		mcp: { hidden: true },
+		run: (app, { entry }) => {
+			app.time.delete(entry);
+			return { deleted: true };
+		}
+	}),
+	defineOperation({
+		name: 'get_project_time',
+		method: 'GET',
+		path: '/projects/{project}/time',
+		tag: 'Time',
+		summary: 'Tracked time of a project, what it is worth at the client rate, and the budget used',
+		input: z.object({ project }),
+		mcp: { hidden: true },
+		run: (app, { project }) => app.time.forProject(project)
+	}),
+	// Quotes, invoices and scope changes
+	defineOperation({
+		name: 'list_invoices',
+		method: 'GET',
+		path: '/invoices',
+		tag: 'Invoices',
+		summary: 'List quotes and invoices, newest first, optionally of one project',
+		input: z.object({ project: project.optional() }),
+		mcp: { hidden: true },
+		run: (app, { project }) => app.invoices.list(project)
+	}),
+	defineOperation({
+		name: 'get_invoice',
+		method: 'GET',
+		path: '/invoices/{invoice}',
+		tag: 'Invoices',
+		summary: 'Get a quote or invoice with its totals',
+		input: z.object({ invoice: z.string().min(1).describe('Invoice or quote id') }),
+		mcp: { hidden: true },
+		run: (app, { invoice }) => app.invoices.get(invoice)
+	}),
+	defineOperation({
+		name: 'create_invoice',
+		method: 'POST',
+		path: '/invoices',
+		tag: 'Invoices',
+		summary: 'Create a draft quote or invoice',
+		description:
+			'kind is invoice or quote. The client comes from client, else from the project. Amounts are in cents. A quote on a lead project moves it to quoted.',
+		input: createInvoiceSchema,
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, input) => app.invoices.create(input)
+	}),
+	defineOperation({
+		name: 'create_invoice_from_time',
+		method: 'POST',
+		path: '/projects/{project}/invoice-from-time',
+		tag: 'Invoices',
+		summary: 'Draft an invoice from the tracked time and scope changes not billed yet',
+		description:
+			'Needs a client with an hourly rate on the project. Time and scope changes on the invoice are marked billed, so the next call does not bill them again.',
+		input: z.object({ project }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { project }) => app.invoices.createFromTime(project)
+	}),
+	defineOperation({
+		name: 'update_invoice',
+		method: 'PATCH',
+		path: '/invoices/{invoice}',
+		tag: 'Invoices',
+		summary: 'Edit a quote or invoice: lines, dates, tax, notes or status',
+		description:
+			'status moves draft, sent, then paid (invoice) or accepted (quote). Accepting a quote moves its project to active.',
+		input: updateInvoiceSchema.extend({
+			invoice: z.string().min(1).describe('Invoice or quote id')
+		}),
+		mcp: { hidden: true },
+		run: (app, { invoice, ...fields }) => app.invoices.update(invoice, fields)
+	}),
+	defineOperation({
+		name: 'delete_invoice',
+		method: 'DELETE',
+		path: '/invoices/{invoice}',
+		tag: 'Invoices',
+		summary: 'Delete a quote or invoice; its time and scope changes become unbilled again',
+		input: z.object({ invoice: z.string().min(1).describe('Invoice or quote id') }),
+		mcp: { hidden: true },
+		run: (app, { invoice }) => {
+			app.invoices.delete(invoice);
+			return { deleted: true };
+		}
+	}),
+	defineOperation({
+		name: 'list_scope_changes',
+		method: 'GET',
+		path: '/projects/{project}/scope-changes',
+		tag: 'Invoices',
+		summary: 'List the work added beyond the original scope, with its price',
+		input: z.object({ project }),
+		mcp: { hidden: true },
+		run: (app, { project }) => app.invoices.listScope(project)
+	}),
+	defineOperation({
+		name: 'add_scope_change',
+		method: 'POST',
+		path: '/projects/{project}/scope-changes',
+		tag: 'Invoices',
+		summary: 'Record work beyond the original scope and its price (cents)',
+		input: scopeChangeSchema.extend({ project }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { project, ...fields }) => app.invoices.addScope(project, fields)
+	}),
+	defineOperation({
+		name: 'delete_scope_change',
+		method: 'DELETE',
+		path: '/scope-changes/{change}',
+		tag: 'Invoices',
+		summary: 'Delete a scope change',
+		input: z.object({ change: z.string().min(1).describe('Scope change id') }),
+		mcp: { hidden: true },
+		run: (app, { change }) => {
+			app.invoices.deleteScope(change);
+			return { deleted: true };
+		}
+	}),
+	defineOperation({
+		name: 'get_focus',
+		method: 'GET',
+		path: '/focus',
+		tag: 'Tasks',
+		summary: 'What to work on now across active projects, and how many tasks are in progress',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.tasks.focus()
+	}),
+	defineOperation({
+		name: 'get_project_bundle',
+		method: 'GET',
+		path: '/projects/{project}/bundle',
+		tag: 'Clients',
+		summary: 'A handover document of a project: notes, epics, tasks and specs as markdown',
+		input: z.object({ project }),
+		mcp: { hidden: true },
+		run: (app, { project }) => ({ markdown: app.business.bundle(project) })
+	}),
+	defineOperation({
+		name: 'set_task_estimate',
+		method: 'PUT',
+		path: '/tasks/{task}/estimate',
+		tag: 'Time',
+		summary: 'Set the time estimate of a task in minutes, or null to clear it',
+		input: z.object({ task, minutes: z.number().int().min(1).max(100_000).nullable() }),
+		mcp: { hidden: true },
+		run: (app, { task, minutes }) => ({ minutes: app.time.setEstimate(task, minutes) })
+	}),
+	defineOperation({
+		name: 'list_epic_templates',
+		method: 'GET',
+		path: '/templates',
+		tag: 'Templates',
+		summary: 'List the saved epic templates',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.templates.list()
+	}),
+	defineOperation({
+		name: 'save_epic_template',
+		method: 'POST',
+		path: '/epics/{epic}/template',
+		tag: 'Templates',
+		summary: 'Save the plan of an epic (tasks and specs, not progress) as a reusable template',
+		description: 'Saving under an existing name replaces that template.',
+		input: saveTemplateSchema.extend({ epic }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { epic, ...fields }) => app.templates.saveFromEpic(epic, fields)
+	}),
+	defineOperation({
+		name: 'create_epic_from_template',
+		method: 'POST',
+		path: '/projects/{project}/epics-from-template',
+		tag: 'Templates',
+		summary: 'Create an epic with its tasks and specs from a saved template',
+		input: z.object({
+			project,
+			template: z.string().min(1).describe('Template id or name'),
+			title: z.string().trim().min(1).max(200).optional().describe('Defaults to the template title')
+		}),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { project, template, title }, { actor }) =>
+			app.templates.createEpic(project, template, title, actor)
+	}),
+	defineOperation({
+		name: 'delete_epic_template',
+		method: 'DELETE',
+		path: '/templates/{template}',
+		tag: 'Templates',
+		summary: 'Delete a saved epic template',
+		input: z.object({ template: z.string().min(1).describe('Template id or name') }),
+		mcp: { hidden: true },
+		run: (app, { template }) => {
+			app.templates.delete(template);
+			return { deleted: true };
+		}
+	}),
+	// Suggestions, planning and quoting
+	defineOperation({
+		name: 'list_time_suggestions',
+		method: 'GET',
+		path: '/time/suggestions',
+		tag: 'Time',
+		summary: 'Agent work on tasks with no time logged for it yet, with a suggested duration',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.time.suggestions()
+	}),
+	defineOperation({
+		name: 'log_time_suggestion',
+		method: 'POST',
+		path: '/time/suggestions/{session}/{task}',
+		tag: 'Time',
+		summary: 'Log the suggested time of an agent session on a task, or the minutes you give',
+		input: z.object({
+			session: z.string().min(1).describe('Session id'),
+			task,
+			minutes: z.number().int().min(1).max(1440).optional()
+		}),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { session, task, minutes }) => app.time.logSuggestion(session, task, minutes)
+	}),
+	defineOperation({
+		name: 'dismiss_time_suggestion',
+		method: 'DELETE',
+		path: '/time/suggestions/{session}/{task}',
+		tag: 'Time',
+		summary: 'Dismiss a time suggestion without logging it',
+		input: z.object({ session: z.string().min(1).describe('Session id'), task }),
+		mcp: { hidden: true },
+		run: (app, { session, task }) => {
+			app.time.dismissSuggestion(session, task);
+			return { dismissed: true };
+		}
+	}),
+	defineOperation({
+		name: 'plan_task',
+		method: 'PUT',
+		path: '/tasks/{task}/plan',
+		tag: 'Planning',
+		summary: 'Plan a task for a day (YYYY-MM-DD), or pass null to unplan it',
+		input: planDaySchema.extend({ task }),
+		mcp: { hidden: true },
+		run: (app, { task, ...fields }) => app.planner.plan(task, fields)
+	}),
+	defineOperation({
+		name: 'get_week',
+		method: 'GET',
+		path: '/week',
+		tag: 'Planning',
+		summary:
+			'The planned tasks and tracked time of a week, and the active clients against your cap',
+		input: z.object({
+			start: z.iso.date().optional().describe('Any day of the week; default today')
+		}),
+		mcp: { hidden: true },
+		run: (app, { start }) => app.planner.week(start)
+	}),
+	defineOperation({
+		name: 'set_client_cap',
+		method: 'PUT',
+		path: '/settings/client-cap',
+		tag: 'Planning',
+		summary: 'Set how many clients with an active project you want to juggle (1 to 20)',
+		input: z.object({ cap: z.number().int().min(1).max(20) }),
+		mcp: { hidden: true },
+		run: (app, { cap }) => ({ cap: app.planner.setCap(cap) })
+	}),
+	defineOperation({
+		name: 'create_quote_from_epic',
+		method: 'POST',
+		path: '/epics/{epic}/quote',
+		tag: 'Invoices',
+		summary: "Draft a quote from an epic: its tasks at their estimates and the client's rate",
+		description:
+			'Each task is a line (estimated hours at the client rate; hours are 0 until the task has an estimate). The notes list the epic summary and its specs as the scope.',
+		input: z.object({ epic }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { epic }) => app.invoices.createQuoteFromEpic(epic)
+	}),
+	defineOperation({
+		name: 'publish_quote_calculator',
+		method: 'POST',
+		path: '/projects/{project}/quote-calculator',
+		tag: 'Invoices',
+		summary: 'Publish a quote calculator page for the client as an artifact of the project',
+		description:
+			'The page lists the epics as options with their price (estimates at the client rate); ticking them updates the total. It also appears on the public status page when sharing is on. Calling it again refreshes the prices.',
+		input: z.object({ project }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { project }, { actor }) => app.invoices.publishCalculator(project, actor)
+	}),
+	defineOperation({
+		name: 'list_awaiting',
+		method: 'GET',
+		path: '/invoices/awaiting',
+		tag: 'Invoices',
+		summary: 'Sent invoices nobody paid and sent quotes nobody accepted, oldest first',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.invoices.awaiting()
+	}),
+	defineOperation({
+		name: 'list_waiting',
+		method: 'GET',
+		path: '/waiting',
+		tag: 'Tasks',
+		summary: 'List the blocked tasks and who each one waits on, oldest first',
+		description:
+			'A task is waiting when it is blocked (update_task { blocked: true, waitingOn }). on filters by who it waits on: you (the user), client or other.',
+		input: z.object({ on: z.enum(WAITING_ON).optional() }),
+		mcp: { hidden: true },
+		run: (app, { on }) => app.tasks.waiting(on)
+	}),
 	defineOperation({
 		name: 'update_task',
 		method: 'PATCH',
@@ -446,13 +944,18 @@ export const operations: Operation[] = [
 			blocked: z.boolean().optional(),
 			blockReason: blockTaskSchema.shape.reason.describe(
 				'Why the task is blocked; recorded in the activity log and shown on the task. Only with blocked: true'
-			)
+			),
+			waitingOn: blockTaskSchema.shape.waitingOn
 		}),
-		run: (app, { task, cancelled, cancelReason, blocked, blockReason, ...fields }, { actor }) => {
+		run: (
+			app,
+			{ task, cancelled, cancelReason, blocked, blockReason, waitingOn, ...fields },
+			{ actor }
+		) => {
 			if (cancelReason !== undefined && cancelled !== true)
 				throw new InvalidInputError('cancelReason needs cancelled: true');
-			if (blockReason !== undefined && blocked !== true)
-				throw new InvalidInputError('blockReason needs blocked: true');
+			if ((blockReason !== undefined || waitingOn !== undefined) && blocked !== true)
+				throw new InvalidInputError('blockReason and waitingOn need blocked: true');
 			if (cancelled === true && blocked === true)
 				throw new InvalidInputError('A task cannot be cancelled and blocked in one call');
 			if (blocked === false) app.tasks.unblock(task, actor);
@@ -474,7 +977,7 @@ export const operations: Operation[] = [
 					? app.tasks.cancel(task, { reason: cancelReason }, actor)
 					: app.tasks.get(task);
 			}
-			return blocked ? app.tasks.block(task, { reason: blockReason }, actor) : result;
+			return blocked ? app.tasks.block(task, { reason: blockReason, waitingOn }, actor) : result;
 		}
 	}),
 	defineOperation({
@@ -722,7 +1225,7 @@ export const operations: Operation[] = [
 		method: 'POST',
 		path: '/specs',
 		tag: 'Specs',
-		summary: 'Attach a markdown spec to a project, epic or task',
+		summary: 'Attach a markdown spec or HTML artifact to a project, epic or task',
 		description: `Send exactly one of project, epic or task. Specs are for plans, designs and reference; content the user must act on (a script to run, commands, manual steps) goes in the task description, not in a spec. ${BRIEF_GUIDANCE}`,
 		input: createSpecSchema.extend({
 			project: project.optional(),
@@ -778,6 +1281,56 @@ export const operations: Operation[] = [
 		input: z.object({ spec }),
 		run: (app, { spec }, { actor }) => {
 			app.specs.delete(spec, actor);
+			return { deleted: true };
+		}
+	}),
+	defineOperation({
+		name: 'list_artifact_docs',
+		method: 'GET',
+		path: '/specs/{spec}/data/{collection}',
+		tag: 'Artifact data',
+		summary: 'List the documents of a collection kept by an HTML artifact',
+		description:
+			'Each artifact (a spec of kind artifact) has a small document store in Briefline: collections of JSON documents, at most 100 KB each. The artifact itself reads and writes it from its page with window.briefline.db.',
+		input: z.object({
+			spec,
+			collection: artifactName,
+			limit: z.coerce.number().int().min(1).max(500).optional()
+		}),
+		mcp: { hidden: true },
+		run: (app, { spec, collection, limit }) => app.artifactData.list(spec, collection, limit)
+	}),
+	defineOperation({
+		name: 'get_artifact_doc',
+		method: 'GET',
+		path: '/specs/{spec}/data/{collection}/{doc}',
+		tag: 'Artifact data',
+		summary: 'Get one document kept by an HTML artifact',
+		input: z.object({ spec, collection: artifactName, doc: artifactName }),
+		mcp: { hidden: true },
+		run: (app, { spec, collection, doc }) => app.artifactData.get(spec, collection, doc)
+	}),
+	defineOperation({
+		name: 'set_artifact_doc',
+		method: 'PUT',
+		path: '/specs/{spec}/data/{collection}/{doc}',
+		tag: 'Artifact data',
+		summary: 'Create or replace a document kept by an HTML artifact',
+		description: 'data is any JSON value, up to 100 KB; an artifact holds at most 2000 documents.',
+		input: z.object({ spec, collection: artifactName, doc: artifactName, data: z.json() }),
+		mcp: { hidden: true },
+		run: (app, { spec, collection, doc, data }) => app.artifactData.set(spec, collection, doc, data)
+	}),
+	defineOperation({
+		name: 'delete_artifact_doc',
+		method: 'DELETE',
+		path: '/specs/{spec}/data/{collection}/{doc}',
+		tag: 'Artifact data',
+		summary: 'Delete a document kept by an HTML artifact',
+		input: z.object({ spec, collection: artifactName, doc: artifactName }),
+		mcp: { hidden: true },
+		run: (app, { spec, collection, doc }) => {
+			app.artifactData.delete(spec, collection, doc);
 			return { deleted: true };
 		}
 	}),

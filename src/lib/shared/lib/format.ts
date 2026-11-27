@@ -45,3 +45,25 @@ export function daysUntil(date: string, now = new Date()): number {
 export function pluralize(count: number, word: string, plural = `${word}s`) {
 	return `${count} ${count === 1 ? word : plural}`;
 }
+
+/** 1h 05m style; used for tracked time. */
+export function formatMinutes(minutes: number): string {
+	const h = Math.floor(minutes / 60);
+	const m = minutes % 60;
+	return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+}
+
+/** 12:05 or 1:02:03, for a running clock. */
+export function formatClock(ms: number): string {
+	const total = Math.max(0, Math.floor(ms / 1000));
+	const h = Math.floor(total / 3600);
+	const m = Math.floor((total % 3600) / 60);
+	const s = total % 60;
+	const mm = String(m).padStart(h > 0 ? 2 : 1, '0');
+	return `${h > 0 ? `${h}:` : ''}${mm}:${String(s).padStart(2, '0')}`;
+}
+
+/** Cents of a currency as money, e.g. 1 234,50 EUR in the browser's locale. */
+export function formatMoney(cents: number, currency: string): string {
+	return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(cents / 100);
+}

@@ -323,6 +323,10 @@ export class TaskService {
 		return { candidates: [...started, ...queued].slice(0, limit), activeCount: started.length };
 	}
 
+	finishedOn(day: string): { key: string; title: string }[] {
+		return this.deps.repos.tasks.finishedOn(day);
+	}
+
 	waiting(waitingOn?: WaitingOn): WaitingItem[] {
 		return this.deps.repos.tasks.listWaiting(waitingOn);
 	}
@@ -351,7 +355,7 @@ export class TaskService {
 			epicId: epic.id,
 			taskId: task.id,
 			actor,
-			data: { key: task.key, title: task.title, reason }
+			data: { key: task.key, title: task.title, reason, waitingOn: waitingOn ?? null }
 		});
 		return task;
 	}

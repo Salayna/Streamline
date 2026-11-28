@@ -4,6 +4,11 @@
 
 ### Added
 
+- Reminders, once or repeating, sent as notifications at the time you chose, through the API.
+- An assistant on your phone: Home speaks first (where things stand, what to start, what needs you, what is worth logging) with one-tap chips, keeps what Briefline told you (briefs and notices) as a feed, and has an optional command bar ("start SHOP-3", "log 30 min on SHOP-3", "what's waiting on me?"). It understands English and French keywords; anything else is left for your agent, which answers over MCP.
+- A morning brief and an evening wrap-up, built on a schedule from your own data (what needs you, what waits on others, where to start, what got done, what to log, tomorrow) and pushed to your phone. An agent can write a richer one with save_brief.
+- Inbound webhooks: create a secret URL in Settings → Webhooks, POST JSON to it from GitHub, Stripe, CI or an uptime monitor, and it becomes a notification (and a push to your phone). Titles and messages are templates over the posted JSON, with an optional HMAC signature check, duplicate-delivery protection and a rate limit.
+- Push notifications to your phone through Apple (APNs): a notification when an agent blocks a task on you or asks or replies on a question thread, and one when an agent worked on a task and you have not logged the time. Settings has the triggers, quiet hours, a test button and the recent notifications.
 - Agents can draft the weekly client update (save_client_digest); it replaces the built one when you copy it.
 - A "Log this?" nudge on the home page turns agent work on a task into time you can log or dismiss with one click.
 - A Week page with planned tasks per day, tracked time, and a cap on how many clients with an active project you juggle; plan a task for a day from its page.

@@ -22,6 +22,23 @@ A dev dashboard that tracks work planned and executed by AI agents, and translat
     time, its value at the client rate and the budget used against the work done.
   - _Quotes and invoices._ Draft an invoice from the unbilled time and scope changes (never billed twice), edit lines and
     tax, and print or save it as a PDF. Accepting a quote moves the project to active.
+  - _Notifications._ Needs-you and time-to-log triggers push to the mobile app through Apple's push service. Create an
+    APNs auth key (Certificates, Identifiers & Profiles → Keys) and set `PM_APNS_KEY_PATH` (the `.p8` file) or
+    `PM_APNS_KEY`, plus `PM_APNS_KEY_ID`, `PM_APNS_TEAM_ID` and optionally `PM_APNS_TOPIC` (the app's bundle id).
+    Without them notifications are still kept in Settings → Notifications.
+  - _Daily briefs._ A morning brief and an evening wrap-up are built on a schedule from your own data and pushed to
+    the phone (times in Settings → Notifications; nothing leaves your machine). To get a richer one written by your
+    agent, run it from cron or launchd, for example
+    `claude -p "Get my morning brief context, write a short calm brief, save it" --allowedTools "mcp__briefline__*"`
+    shortly before the brief time: it calls `get_brief_context` and `save_brief`, and Briefline pushes that text instead.
+  - _Assistant._ The mobile app's Home is an assistant that speaks first and offers one-tap actions. A small command bar
+    understands things like `start SHOP-3`, `stop`, `log 30 min on SHOP-3`, `what's waiting on me?`, `brief` and `next`
+    (English and French keywords, no language model). What it cannot answer is kept for your agent: `get_assistant_requests`
+    lists it and `reply_assistant` answers in the same feed, for example from a scheduled `claude -p` run.
+  - _Webhooks._ Settings → Webhooks creates a secret URL (`/hooks/<token>`). Any service that POSTs JSON to it
+    produces a notification and a push: `curl -X POST <url> -H 'Content-Type: application/json' -d '{"message":"Deploy
+failed"}'`. Templates such as `{{repository.full_name}}: {{action}}` shape the title and message, `urlTemplate`
+    picks what the app opens, and an optional signing secret requires an HMAC-SHA256 `X-Hub-Signature-256`.
   - _Reuse and handover._ Save an epic as a template and start new epics from it; download a project's handover as
     markdown.
 - **Threads.** Before starting an epic, agents ask what is unclear (`add_epic_questions`), and you can open threads yourself with

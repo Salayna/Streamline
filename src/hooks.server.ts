@@ -14,7 +14,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (!isMachineEndpoint(path)) {
 		// With PM_API_TOKEN set, the dashboard asks for the same token once and keeps a session cookie.
 		// The client status page is public by design: its link is the secret.
-		const isPublic = path === '/login' || path.startsWith('/share/');
+		const isPublic = path === '/login' || path.startsWith('/share/') || path.startsWith('/hooks/');
 		if (token && !isPublic && !isValidSession(event.cookies.get(SESSION_COOKIE), token)) {
 			redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);
 		}

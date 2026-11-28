@@ -28,7 +28,10 @@ export type DomainEvent = Scope &
 				data: { key: string; title: string; reason?: string };
 		  }
 		| { type: 'task.restored'; data: { key: string; title: string } }
-		| { type: 'task.blocked'; data: { key: string; title: string; reason?: string } }
+		| {
+				type: 'task.blocked';
+				data: { key: string; title: string; reason?: string; waitingOn?: string | null };
+		  }
 		| { type: 'task.unblocked'; data: { key: string; title: string } }
 		| {
 				type: 'task.commented' | 'task.comment_updated' | 'task.comment_deleted';

@@ -71,6 +71,17 @@ export class TaskRepository {
 		).map(toTask);
 	}
 
+	/** Tasks whose last stage was finished on a day (by last update; UTC date). */
+	finishedOn(day: string): { key: string; title: string }[] {
+		return all<{ key: string; title: string }>(
+			this.db,
+			`SELECT key, title FROM tasks
+			 WHERE cancelled_at IS NULL AND dev_status = 'done' AND test_status = 'done' AND deploy_status = 'done'
+			 AND substr(updated_at, 1, 10) = :day ORDER BY updated_at`,
+			{ day }
+		);
+	}
+
 	/** Blocked tasks that are not cancelled, oldest first. */
 	listWaiting(waitingOn?: WaitingOn): WaitingItem[] {
 		return all<{

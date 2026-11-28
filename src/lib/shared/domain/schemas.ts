@@ -244,6 +244,81 @@ export const saveDigestSchema = z.object({
 	markdown: text(20_000).min(1).describe('The weekly update for the client, markdown')
 });
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM');
+
+export const notificationSettingsSchema = z
+	.object({
+		needsYou: z.boolean(),
+		timeToLog: z.boolean(),
+		morningBrief: z.boolean(),
+		morningTime: hhmm,
+		eveningWrap: z.boolean(),
+		eveningTime: hhmm,
+		quietEnabled: z.boolean(),
+		quietStart: hhmm,
+		quietEnd: hhmm,
+		timezone: z.string().min(1).max(64)
+	})
+	.partial();
+
+const hookFields = {
+	name: text(100).min(1),
+	titleTemplate: text(300),
+	bodyTemplate: text(1000),
+	urlTemplate: text(300),
+	signingSecret: text(200)
+		.nullable()
+		.describe('When set, posts must carry an HMAC-SHA256 signature'),
+	enabled: z.boolean()
+};
+
+export const createHookSchema = z.object({
+	name: hookFields.name,
+	titleTemplate: hookFields.titleTemplate.default(''),
+	bodyTemplate: hookFields.bodyTemplate.default(''),
+	urlTemplate: hookFields.urlTemplate.default(''),
+	signingSecret: hookFields.signingSecret.default(null)
+});
+
+export const updateHookSchema = z.object(hookFields).partial();
+
+export const saveBriefSchema = z.object({
+	kind: z.enum(['morning', 'evening']),
+	markdown: text(10_000).min(1).describe('The full brief, markdown, short and calm'),
+	summary: text(200)
+		.optional()
+		.describe('One line for the push notification; default is the first line')
+});
+
+export const chatSaySchema = z.object({
+	text: text(2000).min(1).describe('What the user says to the assistant')
+});
+
+export const chatRecordSchema = z.object({
+	said: text(2000).min(1).describe('What the user said'),
+	reply: text(5000).min(1).describe('The answer given on their device')
+});
+
+export const createReminderSchema = z.object({
+	text: text(300).min(1).describe('What to remind the user of'),
+	date: z.iso.date().describe('First day, YYYY-MM-DD in the notification time zone'),
+	time: z
+		.string()
+		.regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+		.describe('HH:MM, 24-hour'),
+	repeat: z.enum(['none', 'daily', 'weekdays', 'weekly', 'monthly']).default('none')
+});
+
+export const chatReplySchema = z.object({
+	to: z.string().min(1).describe('Id of the user message you answer (from get_chat_requests)'),
+	text: text(5000).min(1).describe('Your answer: short, calm, plain text')
+});
+
+export const registerDeviceSchema = z.object({
+	token: z.string().regex(/^[0-9a-fA-F]{32,200}$/, 'An APNs device token is hexadecimal'),
+	environment: z.enum(['sandbox', 'production']).default('production')
+});
+
 export const logTimeSchema = z.object({
 	minutes: z
 		.number()
@@ -435,6 +510,15 @@ export type ScopeChangeInput = z.input<typeof scopeChangeSchema>;
 export type SaveTemplateInput = z.input<typeof saveTemplateSchema>;
 export type PlanDayInput = z.input<typeof planDaySchema>;
 export type SaveDigestInput = z.input<typeof saveDigestSchema>;
+export type NotificationSettingsInput = z.input<typeof notificationSettingsSchema>;
+export type CreateHookInput = z.input<typeof createHookSchema>;
+export type UpdateHookInput = z.input<typeof updateHookSchema>;
+export type SaveBriefInput = z.input<typeof saveBriefSchema>;
+export type ChatSayInput = z.input<typeof chatSaySchema>;
+export type ChatRecordInput = z.input<typeof chatRecordSchema>;
+export type CreateReminderInput = z.input<typeof createReminderSchema>;
+export type ChatReplyInput = z.input<typeof chatReplySchema>;
+export type RegisterDeviceInput = z.input<typeof registerDeviceSchema>;
 export type LogTimeInput = z.input<typeof logTimeSchema>;
 export type BlockTaskInput = z.input<typeof blockTaskSchema>;
 export type SetStageStatusInput = z.input<typeof setStageStatusSchema>;

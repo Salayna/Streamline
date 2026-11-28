@@ -204,6 +204,122 @@ export interface PlanWeek {
 	activeClients: { names: string[]; cap: number };
 }
 
+export type NotificationKind =
+	'needs_you' | 'time_to_log' | 'webhook' | 'brief' | 'reminder' | 'test';
+
+export type ReminderRepeat = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+
+export interface Reminder {
+	id: string;
+	text: string;
+	/** The next day it fires, YYYY-MM-DD in the notification time zone. */
+	date: string;
+	/** HH:MM. */
+	time: string;
+	repeat: ReminderRepeat;
+	createdAt: ISODate;
+}
+
+export interface AppNotification {
+	id: string;
+	kind: NotificationKind;
+	title: string;
+	body: string;
+	/** App path to open, e.g. /task/SHOP-1. */
+	url: string;
+	createdAt: ISODate;
+	readAt: ISODate | null;
+	/** sent, quiet, not_configured, no_devices or failed: reason. */
+	pushStatus: string;
+}
+
+/** An inbound webhook: anything that POSTs JSON to /hooks/<token> becomes a notification. */
+export interface Hook {
+	id: string;
+	name: string;
+	token: string;
+	/** Text with {{path.to.field}} placeholders filled from the posted JSON; empty uses a default. */
+	titleTemplate: string;
+	bodyTemplate: string;
+	/** An app path such as /task/SHOP-1; anything else opens Home. */
+	urlTemplate: string;
+	/** True when posts must carry a valid HMAC signature. */
+	signed: boolean;
+	enabled: boolean;
+	createdAt: ISODate;
+	lastReceivedAt: ISODate | null;
+	receivedCount: number;
+}
+
+export type BriefKind = 'morning' | 'evening';
+
+export interface ChatAction {
+	label: string;
+	/** What tapping it says, as if you had typed it. */
+	say: string;
+}
+
+export interface ChatLink {
+	label: string;
+	/** An app path such as /task/SHOP-1. */
+	path: string;
+}
+
+/** One message in the assistant conversation. */
+export interface ChatMessage {
+	id: string;
+	role: 'user' | 'assistant';
+	/** text: a reply; brief: a daily brief; notice: something Briefline noticed; pending: left for your agent. */
+	kind: 'text' | 'brief' | 'notice' | 'pending';
+	text: string;
+	actions: ChatAction[];
+	links: ChatLink[];
+	createdAt: ISODate;
+}
+
+export interface ChatThread {
+	messages: ChatMessage[];
+	/** Prompts to start with when the thread is empty. */
+	suggestions: string[];
+}
+
+/** The day's brief: a short push line and the full text. */
+export interface DailyBrief {
+	id: string;
+	day: string;
+	kind: BriefKind;
+	title: string;
+	summary: string;
+	markdown: string;
+	/** auto: built from your data; agent: written by an agent with save_brief. */
+	source: 'auto' | 'agent';
+	draftedBy: string | null;
+	createdAt: ISODate;
+	sentAt: ISODate | null;
+}
+
+export interface NotificationSettings {
+	needsYou: boolean;
+	timeToLog: boolean;
+	morningBrief: boolean;
+	/** HH:MM in timezone. */
+	morningTime: string;
+	eveningWrap: boolean;
+	eveningTime: string;
+	quietEnabled: boolean;
+	/** HH:MM in timezone. */
+	quietStart: string;
+	quietEnd: string;
+	timezone: string;
+}
+
+export interface NotificationStatus {
+	/** True when Apple push credentials are set on the server. */
+	pushConfigured: boolean;
+	devices: number;
+	unread: number;
+}
+
 export interface EpicTemplate {
 	id: string;
 	name: string;

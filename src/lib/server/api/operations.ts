@@ -6,7 +6,16 @@ import {
 	createTicketingConnectionSchema,
 	createClientSchema,
 	createInvoiceSchema,
+	createHookSchema,
+	chatRecordSchema,
+	chatReplySchema,
+	createReminderSchema,
+	chatSaySchema,
 	createSpecSchema,
+	saveBriefSchema,
+	updateHookSchema,
+	notificationSettingsSchema,
+	registerDeviceSchema,
 	planDaySchema,
 	saveDigestSchema,
 	saveTemplateSchema,
@@ -914,6 +923,305 @@ export const operations: Operation[] = [
 		input: z.object({}),
 		mcp: { hidden: true },
 		run: (app) => app.invoices.awaiting()
+	}),
+	// Notifications
+	defineOperation({
+		name: 'register_push_device',
+		method: 'POST',
+		path: '/push/devices',
+		tag: 'Notifications',
+		summary: 'Register a phone to receive push notifications (APNs device token)',
+		input: registerDeviceSchema,
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, input) => {
+			app.notifications.registerDevice(input);
+			return app.notifications.status();
+		}
+	}),
+	defineOperation({
+		name: 'unregister_push_device',
+		method: 'DELETE',
+		path: '/push/devices/{token}',
+		tag: 'Notifications',
+		summary: 'Stop pushing to a phone',
+		input: z.object({ token: z.string().min(1) }),
+		mcp: { hidden: true },
+		run: (app, { token }) => {
+			app.notifications.unregisterDevice(token);
+			return { deleted: true };
+		}
+	}),
+	defineOperation({
+		name: 'get_notification_settings',
+		method: 'GET',
+		path: '/notifications/settings',
+		tag: 'Notifications',
+		summary: 'Which triggers notify you, quiet hours, and whether Apple push is configured',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => ({ settings: app.notifications.settings(), status: app.notifications.status() })
+	}),
+	defineOperation({
+		name: 'set_notification_settings',
+		method: 'PUT',
+		path: '/notifications/settings',
+		tag: 'Notifications',
+		summary: 'Turn triggers on or off and set quiet hours (HH:MM in a time zone)',
+		input: notificationSettingsSchema,
+		mcp: { hidden: true },
+		run: (app, input) => ({
+			settings: app.notifications.setSettings(input),
+			status: app.notifications.status()
+		})
+	}),
+	defineOperation({
+		name: 'list_notifications',
+		method: 'GET',
+		path: '/notifications',
+		tag: 'Notifications',
+		summary: 'The notifications sent to you, newest first',
+		input: z.object({ limit: z.coerce.number().int().min(1).max(200).optional() }),
+		mcp: { hidden: true },
+		run: (app, { limit }) => app.notifications.list(limit)
+	}),
+	defineOperation({
+		name: 'mark_notifications_read',
+		method: 'POST',
+		path: '/notifications/read',
+		tag: 'Notifications',
+		summary: 'Mark notifications read: the ids given, or all when none are given',
+		input: z.object({ ids: z.array(z.string()).optional() }),
+		mcp: { hidden: true },
+		run: (app, { ids }) => {
+			app.notifications.markRead(ids);
+			return app.notifications.status();
+		}
+	}),
+	defineOperation({
+		name: 'send_test_notification',
+		method: 'POST',
+		path: '/notifications/test',
+		tag: 'Notifications',
+		summary: 'Send a test notification to your registered phones',
+		input: z.object({}),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app) => app.notifications.sendTest()
+	}),
+	// Inbound hooks
+	defineOperation({
+		name: 'list_hooks',
+		method: 'GET',
+		path: '/hooks',
+		tag: 'Hooks',
+		summary: 'List the inbound webhooks that turn a POST into a notification',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.hooks.list()
+	}),
+	defineOperation({
+		name: 'create_hook',
+		method: 'POST',
+		path: '/hooks',
+		tag: 'Hooks',
+		summary: 'Create an inbound webhook: POST JSON to /hooks/<token> to get a notification',
+		description:
+			'Templates use {{path.to.field}} from the posted JSON, e.g. titleTemplate "{{repository.full_name}}: {{action}}". Empty templates use the hook name and the first text field. urlTemplate must give an app path such as /task/SHOP-1. With signingSecret, posts need a valid HMAC-SHA256 signature of the body in X-Hub-Signature-256 (GitHub style) or X-Signature-256.',
+		input: createHookSchema,
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, input) => app.hooks.create(input)
+	}),
+	defineOperation({
+		name: 'update_hook',
+		method: 'PATCH',
+		path: '/hooks/{hook}',
+		tag: 'Hooks',
+		summary: 'Edit an inbound webhook, or turn it off',
+		input: updateHookSchema.extend({ hook: z.string().min(1).describe('Hook id') }),
+		mcp: { hidden: true },
+		run: (app, { hook, ...fields }) => app.hooks.update(hook, fields)
+	}),
+	defineOperation({
+		name: 'rotate_hook',
+		method: 'POST',
+		path: '/hooks/{hook}/rotate',
+		tag: 'Hooks',
+		summary: 'Give an inbound webhook a new secret URL; the old one stops working',
+		input: z.object({ hook: z.string().min(1).describe('Hook id') }),
+		mcp: { hidden: true },
+		run: (app, { hook }) => app.hooks.rotate(hook)
+	}),
+	defineOperation({
+		name: 'test_hook',
+		method: 'POST',
+		path: '/hooks/{hook}/test',
+		tag: 'Hooks',
+		summary: 'Run an inbound webhook with a sample payload',
+		input: z.object({
+			hook: z.string().min(1).describe('Hook id'),
+			payload: z.union([z.record(z.string(), z.unknown()), z.string()]).optional()
+		}),
+		mcp: { hidden: true },
+		run: (app, { hook, payload }) => app.hooks.test(hook, payload)
+	}),
+	defineOperation({
+		name: 'delete_hook',
+		method: 'DELETE',
+		path: '/hooks/{hook}',
+		tag: 'Hooks',
+		summary: 'Delete an inbound webhook',
+		input: z.object({ hook: z.string().min(1).describe('Hook id') }),
+		mcp: { hidden: true },
+		run: (app, { hook }) => {
+			app.hooks.delete(hook);
+			return { deleted: true };
+		}
+	}),
+	// Reminders
+	defineOperation({
+		name: 'list_reminders',
+		method: 'GET',
+		path: '/reminders',
+		tag: 'Reminders',
+		summary: 'List upcoming reminders, soonest first',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.reminders.list()
+	}),
+	defineOperation({
+		name: 'create_reminder',
+		method: 'POST',
+		path: '/reminders',
+		tag: 'Reminders',
+		summary: 'Create a reminder, once or repeating; it is sent as a notification',
+		input: createReminderSchema,
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, input) => app.reminders.create(input)
+	}),
+	defineOperation({
+		name: 'delete_reminder',
+		method: 'DELETE',
+		path: '/reminders/{reminder}',
+		tag: 'Reminders',
+		summary: 'Delete a reminder',
+		input: z.object({ reminder: z.string().min(1).describe('Reminder id') }),
+		mcp: { hidden: true },
+		run: (app, { reminder }) => {
+			app.reminders.delete(reminder);
+			return { deleted: true };
+		}
+	}),
+	// Daily briefs
+	defineOperation({
+		name: 'get_brief_context',
+		method: 'GET',
+		path: '/brief/context',
+		tag: 'Briefs',
+		summary: "Data for the user's morning brief or evening wrap-up",
+		description: 'Write a short, calm brief from it, then call save_brief.',
+		input: z.object({ kind: z.enum(['morning', 'evening']) }),
+		run: (app, { kind }) => app.dailyBrief.context(kind)
+	}),
+	defineOperation({
+		name: 'save_brief',
+		method: 'PUT',
+		path: '/brief',
+		tag: 'Briefs',
+		summary: "Write today's morning brief or evening wrap-up",
+		description:
+			'Replaces the built one; summary is the one-line push. Not sent yet: it goes out at the usual time.',
+		input: saveBriefSchema,
+		run: (app, input, { actor }) => app.dailyBrief.save(input, actor)
+	}),
+	defineOperation({
+		name: 'get_brief',
+		method: 'GET',
+		path: '/brief',
+		tag: 'Briefs',
+		summary: "Today's newest brief, or null",
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => app.dailyBrief.today()
+	}),
+	defineOperation({
+		name: 'send_brief_now',
+		method: 'POST',
+		path: '/brief/send',
+		tag: 'Briefs',
+		summary: 'Build and push a brief now, ignoring the schedule',
+		input: z.object({ kind: z.enum(['morning', 'evening']) }),
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, { kind }) => app.dailyBrief.deliver(kind, true)
+	}),
+	// Assistant
+	defineOperation({
+		name: 'get_assistant',
+		method: 'GET',
+		path: '/assistant',
+		tag: 'Assistant',
+		summary: 'What the assistant has said to you, oldest first, and prompts to start with',
+		input: z.object({ limit: z.coerce.number().int().min(1).max(200).optional() }),
+		mcp: { hidden: true },
+		run: (app, { limit }) => app.assistant.thread(limit)
+	}),
+	defineOperation({
+		name: 'tell_assistant',
+		method: 'POST',
+		path: '/assistant',
+		tag: 'Assistant',
+		summary:
+			'Tell the assistant something (a command like "start SHOP-3"); returns your message and its reply',
+		input: chatSaySchema,
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, input) => app.assistant.say(input)
+	}),
+	defineOperation({
+		name: 'record_chat',
+		method: 'POST',
+		path: '/assistant/exchanges',
+		tag: 'Assistant',
+		summary: "Keep an exchange answered on the user's device in the assistant history",
+		input: chatRecordSchema,
+		mcp: { hidden: true },
+		successStatus: 201,
+		run: (app, input) => app.assistant.record(input)
+	}),
+	defineOperation({
+		name: 'clear_assistant',
+		method: 'DELETE',
+		path: '/assistant',
+		tag: 'Assistant',
+		summary: 'Clear the assistant history',
+		input: z.object({}),
+		mcp: { hidden: true },
+		run: (app) => {
+			app.assistant.clear();
+			return { cleared: true };
+		}
+	}),
+	defineOperation({
+		name: 'get_assistant_requests',
+		method: 'GET',
+		path: '/assistant/requests',
+		tag: 'Assistant',
+		summary: 'What the user asked the assistant that it could not answer',
+		input: z.object({}),
+		run: (app) => app.assistant.pending()
+	}),
+	defineOperation({
+		name: 'reply_assistant',
+		method: 'POST',
+		path: '/assistant/reply',
+		tag: 'Assistant',
+		summary: 'Answer a request from get_assistant_requests',
+		input: chatReplySchema,
+		successStatus: 201,
+		run: (app, input) => app.assistant.reply(input)
 	}),
 	defineOperation({
 		name: 'list_waiting',

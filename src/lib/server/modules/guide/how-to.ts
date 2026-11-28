@@ -33,6 +33,7 @@ Typical flow for an agent:
    Attach screenshots with upload_attachment and embed the returned markdown in specs, task descriptions and comments.
 Linked tickets in Jira, GitHub, Linear, Plane or a webhook are updated automatically when ticket sync is on.
    When the user works for a client, draft the client's weekly update with save_client_digest { project, markdown }: plain language, what shipped, what is next, what you need from them.
+   When asked for the user's morning brief or evening wrap-up: get_brief_context { kind }, then save_brief { kind, markdown, summary } (short, calm, no guilt).
 5. Before you end your work, call set_session_summary with a short plain-language recap of what this session did, written for the user's profile. Call it again after later chunks of work; it overwrites the previous summary.
 Setup tools (projects, ticketing connections, profile) are listed only when the client connects with /mcp?tools=all.
 Ids and keys are interchangeable: PMA, PMA-E1 and PMA-12 work wherever an id is expected.`;

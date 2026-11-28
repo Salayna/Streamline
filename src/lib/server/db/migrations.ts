@@ -452,6 +452,81 @@ export const MIGRATIONS: Migration[] = [
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL
 	);
+	`,
+	`
+	CREATE TABLE push_devices (
+		token TEXT PRIMARY KEY,
+		environment TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		last_seen_at TEXT NOT NULL
+	);
+
+	CREATE TABLE notifications (
+		id TEXT PRIMARY KEY,
+		kind TEXT NOT NULL,
+		title TEXT NOT NULL,
+		body TEXT NOT NULL,
+		url TEXT NOT NULL,
+		dedupe_key TEXT UNIQUE,
+		push_status TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		read_at TEXT
+	);
+	CREATE INDEX notifications_created ON notifications(created_at);
+	`,
+	`
+	CREATE TABLE hooks (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		token TEXT NOT NULL UNIQUE,
+		title_template TEXT NOT NULL DEFAULT '',
+		body_template TEXT NOT NULL DEFAULT '',
+		url_template TEXT NOT NULL DEFAULT '',
+		signing_secret TEXT,
+		enabled INTEGER NOT NULL DEFAULT 1,
+		created_at TEXT NOT NULL,
+		last_received_at TEXT,
+		received_count INTEGER NOT NULL DEFAULT 0
+	);
+	`,
+	`
+	CREATE TABLE daily_briefs (
+		id TEXT PRIMARY KEY,
+		day TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		title TEXT NOT NULL,
+		summary TEXT NOT NULL,
+		markdown TEXT NOT NULL,
+		source TEXT NOT NULL,
+		drafted_by TEXT,
+		created_at TEXT NOT NULL,
+		sent_at TEXT,
+		UNIQUE (day, kind)
+	);
+	`,
+	`
+	CREATE TABLE chat_messages (
+		id TEXT PRIMARY KEY,
+		role TEXT NOT NULL,
+		kind TEXT NOT NULL DEFAULT 'text',
+		text TEXT NOT NULL,
+		actions TEXT NOT NULL DEFAULT '[]',
+		links TEXT NOT NULL DEFAULT '[]',
+		handled INTEGER NOT NULL DEFAULT 1,
+		created_at TEXT NOT NULL
+	);
+	CREATE INDEX chat_messages_created ON chat_messages(created_at);
+	`,
+	`
+	CREATE TABLE reminders (
+		id TEXT PRIMARY KEY,
+		text TEXT NOT NULL,
+		date TEXT NOT NULL,
+		time TEXT NOT NULL,
+		repeat TEXT NOT NULL CHECK (repeat IN ('none', 'daily', 'weekdays', 'weekly', 'monthly')),
+		anchor_day INTEGER NOT NULL,
+		created_at TEXT NOT NULL
+	);
 	`
 ];
 

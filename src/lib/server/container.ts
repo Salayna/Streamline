@@ -20,6 +20,17 @@ import { TemplateRepository } from './modules/templates/repository.ts';
 import { TemplateService } from './modules/templates/service.ts';
 import { PlannerRepository } from './modules/planner/repository.ts';
 import { PlannerService } from './modules/planner/service.ts';
+import { AssistantRepository } from './modules/assistant/repository.ts';
+import { AssistantService } from './modules/assistant/service.ts';
+import { DailyBriefRepository } from './modules/daily-brief/repository.ts';
+import { DailyBriefService } from './modules/daily-brief/service.ts';
+import { HookRepository } from './modules/hooks/repository.ts';
+import { HookService } from './modules/hooks/service.ts';
+import { ApnsClient, type ApnsTransport } from './modules/notifications/apns.ts';
+import { NotificationRepository } from './modules/notifications/repository.ts';
+import { NotificationService } from './modules/notifications/service.ts';
+import { ReminderRepository } from './modules/reminders/repository.ts';
+import { ReminderService } from './modules/reminders/service.ts';
 import { CommentRepository } from './modules/comments/repository.ts';
 import { CommentService } from './modules/comments/service.ts';
 import { EpicRepository } from './modules/epics/repository.ts';
@@ -59,6 +70,8 @@ export interface ContainerOptions {
 	fetch?: typeof fetch;
 	registry?: TicketProviderRegistry;
 	clock?: () => number;
+	/** Replaces the HTTP/2 connection to Apple, for tests. */
+	apnsTransport?: ApnsTransport;
 }
 
 export function createContainer(
@@ -68,7 +81,8 @@ export function createContainer(
 		env = process.env,
 		fetch: fetchImpl = fetch,
 		registry = createDefaultRegistry(),
-		clock = Date.now
+		clock = Date.now,
+		apnsTransport
 	}: ContainerOptions
 ) {
 	const repos: Repositories = {
@@ -84,6 +98,11 @@ export function createContainer(
 		invoices: new InvoiceRepository(db),
 		templates: new TemplateRepository(db),
 		planner: new PlannerRepository(db),
+		notifications: new NotificationRepository(db),
+		hooks: new HookRepository(db),
+		dailyBriefs: new DailyBriefRepository(db),
+		assistant: new AssistantRepository(db),
+		reminders: new ReminderRepository(db),
 		questions: new QuestionRepository(db),
 		activity: new ActivityRepository(db),
 		inbox: new InboxRepository(db),
@@ -122,9 +141,44 @@ export function createContainer(
 		{ env, fetch: fetchImpl }
 	);
 
+	const time = new TimeService(deps);
+	const notifications = new NotificationService(
+		deps,
+		config.apns ? new ApnsClient(config.apns, apnsTransport, clock) : null,
+		time,
+		clock
+	);
+	deps.events.subscribe((event) => {
+		try {
+			notifications.onEvent(event);
+		} catch {
+			// A failing notification must never break the change that caused it.
+		}
+	});
+
+	const invoices = new InvoiceService(deps, specs);
+	const planner = new PlannerService(deps, clock);
+	const dailyBrief = new DailyBriefService(
+		deps,
+		notifications,
+		tasks,
+		invoices,
+		planner,
+		time,
+		clock
+	);
+	const assistant = new AssistantService(deps, tasks, time, invoices, planner, dailyBrief);
+	notifications.onCreated = (n) => assistant.postNotice(n);
+	dailyBrief.onDelivered = (brief) => assistant.postBrief(brief);
+
 	return {
 		db,
 		events: deps.events,
+		notifications,
+		dailyBrief,
+		assistant,
+		reminders: new ReminderService(deps, notifications, clock),
+		hooks: new HookService(deps, notifications, clock),
 		attachments,
 		projects: new ProjectService(deps, () => attachments.sweepOrphans()),
 		epics,
@@ -134,10 +188,10 @@ export function createContainer(
 		specs,
 		artifactData: new ArtifactDataService(deps),
 		business: new BusinessService(deps, clock),
-		time: new TimeService(deps),
-		invoices: new InvoiceService(deps, specs),
+		time,
+		invoices,
 		templates: new TemplateService(deps, epics),
-		planner: new PlannerService(deps, clock),
+		planner,
 		questions: new QuestionService(deps),
 		briefs,
 		activity,

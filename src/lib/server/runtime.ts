@@ -17,6 +17,9 @@ export function app(): Container {
 		);
 		container.attachments.sweepOrphans();
 		container.ticketPull.start();
+		container.notifications.start();
+		container.dailyBrief.start();
+		container.reminders.start();
 		if (config.seedDemo) seedDemo(container);
 	}
 	return container;

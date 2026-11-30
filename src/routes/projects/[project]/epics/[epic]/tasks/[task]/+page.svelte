@@ -6,7 +6,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>{displayKey(data.task)} {data.task.title} · Briefline</title></svelte:head>
+<svelte:head><title>{displayKey(data.task)} {data.task.title} · Streamline</title></svelte:head>
 <TaskPage
 	project={data.project}
 	task={data.task}

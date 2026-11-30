@@ -366,7 +366,7 @@ export class TicketSyncService {
 		result.message = outcome?.note ?? null;
 	}
 
-	/** On linking, the ticket's description wins when it has one; otherwise the Briefline one is pushed. */
+	/** On linking, the ticket's description wins when it has one; otherwise the Streamline one is pushed. */
 	async #pullDescription(
 		job: SyncJob,
 		project: Project,
@@ -448,7 +448,9 @@ export class TicketSyncService {
 				{
 					id: commentId,
 					remoteId: mapping?.remote_id ?? null,
-					body: comment ? `${comment.body}\n\n_Comment by ${comment.author} from Briefline._` : null
+					body: comment
+						? `${comment.body}\n\n_Comment by ${comment.author} from Streamline._`
+						: null
 				}
 			);
 			if (comment && !remoteId) throw new InvalidInputError('Provider did not return a comment ID');

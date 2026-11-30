@@ -1,4 +1,4 @@
-# Briefline — AI work. Human clarity.
+# Streamline — AI work. Human clarity.
 
 A dev dashboard that tracks work planned and executed by AI agents, and translates their specs for humans.
 
@@ -7,19 +7,20 @@ A dev dashboard that tracks work planned and executed by AI agents, and translat
 - **Specs** (markdown, any number per project, epic or task; project specs open from the Specs button under the project description) are shown in an extensible viewer, and translated into a
   **human brief**: what changes, why, how we know it is done, risks, open questions, and a glossary.
 - **HTML artifacts.** A spec of kind _Artifact_ holds one self-contained HTML page (an app, report or prototype), shown
-  in a sandboxed frame with no network access. The page keeps data in Briefline's own SQLite database with
+  in a sandboxed frame: it cannot make network requests, and loads scripts, styles and fonts only from cdnjs, jsDelivr and unpkg. The page keeps data in Streamline's own SQLite database with
   `await briefline.db.set(collection, id, data)`, `get`, `list(collection)` and `delete`, so it needs no external database.
   Agents publish one with `add_spec { kind: "artifact", content: "<html>…" }`; the same data is reachable over REST
   (`/api/v1/specs/{spec}/data/{collection}/{doc}`).
-- **Work as an independent developer.** Everything below lives in Briefline's own database; none of it needs an
+- **Work as an independent developer.** Everything below lives in Streamline's own database; none of it needs an
   external tool.
   - _Waiting._ A blocked task says who it waits on (you, the client or someone else); the home page lists what waits on
     you and on others, and a **Now** card suggests one task to start.
-  - _Clients and status page._ Clients carry an hourly rate; a project has a client, a budget and a pipeline stage
+  - _Clients and status page._ Clients carry a day rate (a day is 8 hours;
+    invoiced work is rounded up to the next half day, once per invoice or quote); a project has a client, a budget and a pipeline stage
     (lead, quoted, active, done). Each project can share a public read-only status page (`/share/<token>`: progress,
     what shipped this week, what you need from the client) and a paste-ready weekly update.
   - _Time._ One timer at a time (shown in the sidebar), manual logging, task estimates, and a per-project view of tracked
-    time, its value at the client rate and the budget used against the work done.
+    time, its value at the client day rate and the budget used against the work done.
   - _Quotes and invoices._ Draft an invoice from the unbilled time and scope changes (never billed twice), edit lines and
     tax, and print or save it as a PDF. Accepting a quote moves the project to active.
   - _Notifications._ Needs-you and time-to-log triggers push to the mobile app through Apple's push service. Create an
@@ -30,7 +31,7 @@ A dev dashboard that tracks work planned and executed by AI agents, and translat
     the phone (times in Settings → Notifications; nothing leaves your machine). To get a richer one written by your
     agent, run it from cron or launchd, for example
     `claude -p "Get my morning brief context, write a short calm brief, save it" --allowedTools "mcp__briefline__*"`
-    shortly before the brief time: it calls `get_brief_context` and `save_brief`, and Briefline pushes that text instead.
+    shortly before the brief time: it calls `get_brief_context` and `save_brief`, and Streamline pushes that text instead.
   - _Assistant._ The mobile app's Home is an assistant that speaks first and offers one-tap actions. A small command bar
     understands things like `start SHOP-3`, `stop`, `log 30 min on SHOP-3`, `what's waiting on me?`, `brief` and `next`
     (English and French keywords, no language model). What it cannot answer is kept for your agent: `get_assistant_requests`
@@ -86,15 +87,15 @@ Requires Node 22.17 or later. Copy `.env.example` to `.env` to configure the ser
 
 ## Run with Docker and Traefik
 
-`make up` builds the image and starts Briefline on the external `traefik` Docker network, at
+`make up` builds the image and starts Streamline on the external `traefik` Docker network, at
 `http://briefline.localhost` by default. Set `BRIEFLINE_DOMAIN` in `.env` to use another domain, and
 `BRIEFLINE_ENTRYPOINT=websecure` with `BRIEFLINE_SCHEME=https` when Traefik terminates TLS. The database (`data/briefline.db`) and
 the uploaded images (`data/attachments/`) live in the `data/` folder of the repository, so removing the container
-or running `make clean` keeps them. Back up that folder to back up Briefline. Run `make` to list every target.
+or running `make clean` keeps them. Back up that folder to back up Streamline. Run `make` to list every target.
 
 ## Connect an AI agent
 
-Briefline works with any MCP client. Connect it once per agent, with `X-Actor` set to the agent's name (and
+Streamline works with any MCP client. Connect it once per agent, with `X-Actor` set to the agent's name (and
 `Authorization: Bearer <token>` when `PM_API_TOKEN` is set). Examples use `http://localhost:5173/mcp`; in Docker, use
 `http://briefline.localhost/mcp` (or your `BRIEFLINE_DOMAIN`). The in-app page **API & MCP** (`/docs`) shows the same
 snippets with your server's address filled in.
@@ -174,14 +175,14 @@ brief alone. The REST API and the dashboard keep the brief optional.
 
 ### Agent rules
 
-The MCP server tells the agent how Briefline works; the rules tell it when to use it and which project a repository
+The MCP server tells the agent how Streamline works; the rules tell it when to use it and which project a repository
 belongs to. Add them once to your global instructions file: `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md`
 (Codex), `~/.gemini/GEMINI.md` (Gemini CLI), user rules (Cursor), or the global instructions file of any other client.
 
 ```markdown
-## Briefline
+## Streamline
 
-When the repository's agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md...) name a Briefline project, track the work there through the `briefline` MCP server:
+When the repository's agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md...) name a Streamline project, track the work there through the `briefline` MCP server:
 
 - Before planning, read the project with `get_project` and the current epic with `get_epic`.
 - At the start of a session, call `register_agent` with your GitHub project (`owner/repo` from `git remote get-url origin`) (plus `name` only when `.briefline/agent` exists or the user asked for one), then `get_last_session`, then `get_inbox`; handle each item, then `ack_inbox` it with the `seq` you received. Responses include a `meanwhile` block with what other agents and people changed since your last call.
@@ -192,13 +193,13 @@ When the repository's agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md...) na
 - Move each task as you work with `set_task_stage_status`: dev, then test, then deploy; in_progress when you start, done when you finish.
 - Read a task's comments in `get_task` (people comment too, act on them) and record findings, decisions or blockers with `add_task_comment`.
 - Before you end your work, call `set_session_summary` with a short recap of what the session did; it shows on the Sessions page.
-- Never create a Briefline project yourself; ask when the repository names none.
+- Never create a Streamline project yourself; ask when the repository names none.
 ```
 
 In each repository, write the project key once in `AGENTS.md`:
 
 ```markdown
-Briefline project: SHOP
+Streamline project: SHOP
 ```
 
 Claude Code reads `CLAUDE.md` rather than `AGENTS.md`, so make `CLAUDE.md` contain one line, `@AGENTS.md`.
@@ -245,7 +246,7 @@ Activity (`GET /api/v1/activity`, filtered by `project` or `epic`) is paginated,
 
 ### How-to guide
 
-`how_to` (`GET /api/v1/how-to`, optional `topic`) explains Briefline's concepts to an agent and is listed as a normal MCP
+`how_to` (`GET /api/v1/how-to`, optional `topic`) explains Streamline's concepts to an agent and is listed as a normal MCP
 tool. Without a topic it returns the overview and the list of topics: `overview`, `workflow` (the MCP instructions),
 `inbox`, `agents`, `threads`, `specs` and `tickets`.
 
@@ -429,11 +430,11 @@ Requests with an `Origin` header from another site are refused on `/api` and `/m
 
 ## License
 
-Copyright (C) 2026 BinariesWorld. Briefline is free software under the [GNU Affero General Public License v3.0](LICENSE). You can use, modify, self-host and share it, including at work. If you distribute a modified version, or run one as a network service, you must publish its full source under the same license.
+Streamline is a fork of [Briefline](https://github.com/Nick59/briefline). Copyright (C) 2026 BinariesWorld. Streamline is free software under the [GNU Affero General Public License v3.0](LICENSE). You can use, modify, self-host and share it, including at work. If you distribute a modified version, or run one as a network service, you must publish its full source under the same license.
 
 ### Task comment syncing
 
-With automatic ticket sync and comments enabled in project ticketing settings, comments on a task with a linked ticket are mirrored to that ticket. New comments include the full text and author attribution; edits update the same remote comment, and explicit deletions remove it. Comments on tasks without their own linked ticket stay in Briefline. Task descriptions are mirrored as a separate technical-description comment. Each change updates that comment; if the provider reports that it is missing or cannot be edited, a new comment is posted. Clearing the description removes its mirrored comment. The provider ticket’s own title and description are preserved.
+With automatic ticket sync and comments enabled in project ticketing settings, comments on a task with a linked ticket are mirrored to that ticket. New comments include the full text and author attribution; edits update the same remote comment, and explicit deletions remove it. Comments on tasks without their own linked ticket stay in Streamline. Task descriptions are mirrored as a separate technical-description comment. Each change updates that comment; if the provider reports that it is missing or cannot be edited, a new comment is posted. Clearing the description removes its mirrored comment. The provider ticket’s own title and description are preserved.
 
 Comment pushes are recorded in the sync log and failed jobs can be retried. Retries use the current local comment, so an old failed edit cannot overwrite a newer edit or recreate a deleted comment. Existing comments are synced when edited; enabling sync does not backfill them automatically.
 

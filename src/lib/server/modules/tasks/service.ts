@@ -363,7 +363,7 @@ export class TaskService {
 	/** Only a person lifts a block, so an agent cannot clear a blocker it was told to respect. Idempotent. */
 	unblock(idOrKey: string, actor: string): Task {
 		if (!isHumanActor(actor, this.deps.repos.profile.get()?.name))
-			throw new ForbiddenError('Only a person can unblock a task, from the Briefline UI');
+			throw new ForbiddenError('Only a person can unblock a task, from the Streamline UI');
 		const current = this.get(idOrKey);
 		if (!current.blockedAt) return current;
 		const epic = requireEpic(this.deps.repos, current.epicId);

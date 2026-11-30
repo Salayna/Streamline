@@ -5,5 +5,5 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Invoices · Briefline</title></svelte:head>
+<svelte:head><title>Invoices · Streamline</title></svelte:head>
 <InvoicesPage invoices={data.invoices} clients={data.clients} projects={data.projects} />

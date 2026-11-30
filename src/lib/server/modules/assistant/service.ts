@@ -57,9 +57,9 @@ const money = (cents: number, currency: string) =>
 	`${(cents / 100).toFixed(2).replace('.', ',')} ${currency === 'EUR' ? '€' : currency}`;
 
 /**
- * The conversation with Briefline. A built-in assistant answers what it understands (see
+ * The conversation with Streamline. A built-in assistant answers what it understands (see
  * intents.ts); the rest waits for an agent, which answers over MCP. Briefs and notifications also
- * land here, so the thread is the history of everything Briefline told you.
+ * land here, so the thread is the history of everything Streamline told you.
  */
 export class AssistantService {
 	constructor(
@@ -323,7 +323,7 @@ export class AssistantService {
 		return [this.#message('user', 'text', said), this.#message('assistant', 'text', reply)];
 	}
 
-	/** What Briefline noticed on its own; shown as the assistant speaking first. */
+	/** What Streamline noticed on its own; shown as the assistant speaking first. */
 	postNotice(n: AppNotification) {
 		if (n.kind === 'brief' || n.kind === 'test') return;
 		this.#message('assistant', 'notice', `${n.title}\n${n.body}`, {

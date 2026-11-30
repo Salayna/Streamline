@@ -23,12 +23,14 @@
 		description: string;
 		quantity: string;
 		price: string;
+		unit?: 'day';
 	}
 
 	const toDraft = (line: InvoiceLine): DraftLine => ({
 		description: line.description,
 		quantity: String(line.quantity),
-		price: String(line.unitCents / 100)
+		price: String(line.unitCents / 100),
+		unit: line.unit
 	});
 
 	let lines = $state<DraftLine[]>(untrack(() => invoice.lines.map(toDraft)));
@@ -47,7 +49,8 @@
 		lines.map((l) => ({
 			description: l.description.trim(),
 			quantity: Number(l.quantity) || 0,
-			unitCents: Math.round((Number(l.price) || 0) * 100)
+			unitCents: Math.round((Number(l.price) || 0) * 100),
+			unit: l.unit
 		}))
 	);
 	const subtotal = $derived(
@@ -128,7 +131,7 @@
 					<div class="grid grid-cols-[1fr_5rem_7rem_2rem] items-center gap-2">
 						<Input aria-label="Description" bind:value={line.description} />
 						<Input
-							aria-label="Quantity"
+							aria-label={line.unit === 'day' ? 'Days' : 'Quantity'}
 							type="number"
 							min="0"
 							step="0.01"
@@ -204,7 +207,10 @@
 				{#each parsed.filter((l) => l.description) as line, i (i)}
 					<tr class="border-b">
 						<td class="py-2">{line.description}</td>
-						<td class="py-2 text-right tabular-nums">{line.quantity}</td>
+						<td class="py-2 text-right tabular-nums">
+							{line.quantity}{#if line.unit === 'day'}
+								{line.quantity > 1 ? ' days' : ' day'}{/if}
+						</td>
 						<td class="py-2 text-right tabular-nums">{money(line.unitCents)}</td>
 						<td class="py-2 text-right tabular-nums">
 							{money(Math.round(line.quantity * line.unitCents))}

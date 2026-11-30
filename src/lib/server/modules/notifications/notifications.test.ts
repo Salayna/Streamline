@@ -136,17 +136,20 @@ describe('time to log', () => {
 	function agentWork(
 		app: ReturnType<typeof setup>['app'],
 		atMinutesAgo: [number, number],
-		now: number
+		now: number,
+		{ session = 's1', actor = 'claude-code' } = {}
 	) {
 		const task = app.tasks.get('SHOP-1');
 		const epic = app.epics.get(task.epicId);
 		const insert = app.db.prepare(
 			`INSERT INTO activity (id, seq, project_id, epic_id, task_id, actor, action, message, data, created_at, session_id)
-			 VALUES (:id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM activity), :projectId, :epicId, :taskId, 'claude-code', 'task.stage_changed', 'x', '{}', :at, 's1')`
+			 VALUES (:id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM activity), :projectId, :epicId, :taskId, :actor, 'task.stage_changed', 'x', '{}', :at, :session)`
 		);
 		for (const [i, minutes] of atMinutesAgo.entries())
 			insert.run({
-				id: `a${i}`,
+				id: `${session}-${i}`,
+				actor,
+				session,
 				projectId: epic.projectId,
 				epicId: epic.id,
 				taskId: task.id,
@@ -164,8 +167,45 @@ describe('time to log', () => {
 		await app.notifications.tick();
 		await app.notifications.tick();
 		expect(sent).toHaveLength(1);
-		expect(sent[0].body.aps.alert.title).toBe('Log about 45 min?');
-		expect(sent[0].body.url).toBe('/task/SHOP-1');
+		expect(sent[0].body.aps.alert.title).toBe('1 task may need time logged');
+		expect(sent[0].body.url).toBe('/');
+	});
+
+	it('sends one summary a day, however many sessions there are', async () => {
+		const { app, sent, advance } = setup();
+		const noon = Date.UTC(2026, 10, 27, 12, 0, 0);
+		agentWork(app, [50, 20], noon);
+		await app.notifications.tick();
+		agentWork(app, [40, 20], noon, { session: 's2' });
+		advance(60 * 60_000);
+		await app.notifications.tick();
+		expect(sent).toHaveLength(1);
+
+		advance(24 * 60 * 60_000);
+		agentWork(app, [40, 20], noon + 25 * 60 * 60_000, { session: 's3' });
+		await app.notifications.tick();
+		expect(sent).toHaveLength(2);
+	});
+
+	it('ignores ticket sync and work older than a day', async () => {
+		const { app, sent } = setup();
+		const noon = Date.UTC(2026, 10, 27, 12, 0, 0);
+		agentWork(app, [50, 20], noon, { actor: 'ticket-sync' });
+		expect(app.time.suggestions()).toEqual([]);
+		agentWork(app, [26 * 60, 25 * 60], noon, { session: 's2' });
+		await app.notifications.tick();
+		expect(sent).toHaveLength(0);
+	});
+
+	it('waits for quiet hours to end before using the daily summary', async () => {
+		const { app, sent, advance } = setup({ hour: 23 });
+		agentWork(app, [50, 20], Date.UTC(2026, 10, 27, 23, 0, 0));
+		await app.notifications.tick();
+		expect(app.notifications.list()).toEqual([]);
+
+		advance(10 * 60 * 60_000);
+		await app.notifications.tick();
+		expect(sent).toHaveLength(1);
 	});
 
 	it('stays quiet when the trigger is off or the time was logged', async () => {

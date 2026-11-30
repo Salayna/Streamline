@@ -16,13 +16,13 @@ import type { DomainEvent } from '../../core/events.ts';
 import { newId, now } from '../../core/ids.ts';
 import type { TimeService } from '../time/service.ts';
 import type { ApnsClient } from './apns.ts';
-import { localMinutes, minutesOf } from './local-time.ts';
+import { localDay, localMinutes, minutesOf } from './local-time.ts';
 
 const SETTINGS_KEY = 'notification_settings';
 const TICK_MS = 60_000;
 /** Agent work is suggested for logging once the agent has been quiet this long. */
 const QUIET_AFTER_MS = 15 * 60_000;
-const MAX_PER_TICK = 3;
+const DAY_MS = 24 * 60 * 60_000;
 
 const DEFAULTS: NotificationSettings = {
 	needsYou: true,
@@ -198,7 +198,7 @@ export class NotificationService {
 	async sendTest(): Promise<AppNotification> {
 		const created = await this.notify({
 			kind: 'test',
-			title: 'Briefline',
+			title: 'Streamline',
 			body: 'Notifications work.',
 			url: '/'
 		});
@@ -239,22 +239,30 @@ export class NotificationService {
 		}
 	}
 
-	/** Agent work that nobody logged time for, once the agent has been quiet for a while. */
+	/** At most one summary a day of the last day's agent work that nobody logged time for. */
 	async tick(): Promise<void> {
-		if (!this.settings().timeToLog) return;
-		let sent = 0;
-		for (const s of this.time.suggestions()) {
-			if (sent >= MAX_PER_TICK) break;
-			if (this.clock() - Date.parse(s.at) < QUIET_AFTER_MS) continue;
-			const created = await this.notify({
-				kind: 'time_to_log',
-				title: `Log about ${s.minutes} min?`,
-				body: truncate(`${s.actor} worked on ${s.taskKey} ${s.taskTitle}`, 160),
-				url: `/task/${s.taskKey}`,
-				dedupeKey: `ttl:${s.sessionId}:${s.taskKey}`
-			});
-			if (created) sent++;
-		}
+		const settings = this.settings();
+		// A notification stored in quiet hours is never pushed, and would use up the day's one.
+		if (!settings.timeToLog || this.#isQuiet(settings)) return;
+		const keys = [
+			...new Set(
+				this.time
+					.suggestions()
+					.filter((s) => {
+						const age = this.clock() - Date.parse(s.at);
+						return age >= QUIET_AFTER_MS && age < DAY_MS;
+					})
+					.map((s) => s.taskKey)
+			)
+		];
+		if (keys.length === 0) return;
+		await this.notify({
+			kind: 'time_to_log',
+			title: `${keys.length} ${keys.length === 1 ? 'task' : 'tasks'} may need time logged`,
+			body: truncate(keys.join(', '), 160),
+			url: '/',
+			dedupeKey: `ttl:${localDay(this.clock(), settings.timezone)}`
+		});
 	}
 
 	start() {

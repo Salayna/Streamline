@@ -35,7 +35,7 @@ export function validateHeaders(
 		if (!TOKEN.test(name)) throw new InvalidInputError(`'${name}' is not a valid HTTP header name`);
 		const key = name.toLowerCase();
 		if (reserved.has(key))
-			throw new InvalidInputError(`Header '${name}' is set by Briefline and cannot be overridden`);
+			throw new InvalidInputError(`Header '${name}' is set by Streamline and cannot be overridden`);
 		if (seen.has(key)) throw new InvalidInputError(`Header '${name}' is listed more than once`);
 		seen.add(key);
 		if (value.length > MAX_HEADER_VALUE)

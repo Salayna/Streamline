@@ -96,7 +96,7 @@
 				<div>
 					<p class="text-sm font-medium">Time to log</p>
 					<p class="text-sm text-muted-foreground">
-						An agent worked on a task, went quiet for 15 minutes, and you have not logged the time.
+						At most one summary a day of tasks an agent worked on whose time you have not logged.
 					</p>
 				</div>
 				<Switch checked={settings.timeToLog} onCheckedChange={(on) => save({ timeToLog: on })} />

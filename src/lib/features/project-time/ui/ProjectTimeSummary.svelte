@@ -22,8 +22,7 @@
 					>
 				</span>
 			{:else}
-				<span class="text-muted-foreground">Set a client with an hourly rate to see its value.</span
-				>
+				<span class="text-muted-foreground">Set a client with a day rate to see its value.</span>
 			{/if}
 		</div>
 

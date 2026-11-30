@@ -34,7 +34,7 @@ export interface HookResult {
 	duplicate: boolean;
 }
 
-/** Inbound webhooks: external services POST JSON to /hooks/<token> and Briefline notifies you. */
+/** Inbound webhooks: external services POST JSON to /hooks/<token> and Streamline notifies you. */
 export class HookService {
 	#deliveries = new Map<string, number[]>();
 
@@ -159,7 +159,7 @@ export class HookService {
 	}
 
 	/** Runs a hook with a sample payload, as if the service had posted it. */
-	async test(id: string, payload: unknown = { message: 'A test delivery from Briefline' }) {
+	async test(id: string, payload: unknown = { message: 'A test delivery from Streamline' }) {
 		if (payload === null || (typeof payload !== 'object' && typeof payload !== 'string'))
 			throw new InvalidInputError('payload must be a JSON object or text');
 		return this.#deliver(this.#get(id), payload);

@@ -85,7 +85,7 @@
 	>
 		<form class="grid gap-4" onsubmit={submit}>
 			<Dialog.Header class={welcome ? undefined : 'pr-10'}>
-				<Dialog.Title>{welcome ? 'Welcome to Briefline' : 'Your profile'}</Dialog.Title>
+				<Dialog.Title>{welcome ? 'Welcome to Streamline' : 'Your profile'}</Dialog.Title>
 				<Dialog.Description>
 					Agents read this to adapt how they write to you: their tone and how technical their briefs
 					are.

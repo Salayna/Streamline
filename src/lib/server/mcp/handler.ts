@@ -123,7 +123,7 @@ async function dispatch(
 						? requested
 						: SUPPORTED_VERSIONS[0],
 					capabilities: { tools: { listChanged: false } },
-					serverInfo: { name: 'briefline', title: 'Briefline', version: '1.0.0' },
+					serverInfo: { name: 'briefline', title: 'Streamline', version: '1.0.0' },
 					instructions: instructionsFor(app)
 				}
 			});

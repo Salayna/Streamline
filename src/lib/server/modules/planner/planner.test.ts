@@ -93,10 +93,9 @@ describe('quoting from an epic and waiting payments', () => {
 		const quote = app.invoices.createQuoteFromEpic('SHOP-E1');
 		expect(quote.kind).toBe('quote');
 		expect(quote.lines).toEqual([
-			{ description: 'Cart', quantity: 2, unitCents: 8000 },
-			{ description: 'Pay', quantity: 0, unitCents: 8000 }
+			{ description: 'Work: Cart, Pay', quantity: 0.5, unit: 'day', unitCents: 8000 }
 		]);
-		expect(quote.totalCents).toBe(16_000);
+		expect(quote.totalCents).toBe(4000);
 		expect(quote.notes).toContain('Scope: Checkout');
 		expect(quote.notes).toContain('- Payment flow');
 	});
@@ -122,12 +121,13 @@ describe('quoting from an epic and waiting payments', () => {
 		const spec = app.invoices.publishCalculator('SHOP', 'test');
 		expect(spec).toMatchObject({ kind: 'artifact', title: 'Quote calculator' });
 		expect(spec.content).toContain('Checkout');
-		expect(spec.content).toContain('6000');
+		expect(spec.content).toContain('"cents":3000');
 
-		app.time.setEstimate('SHOP-1', 120);
+		// 10 h is 1.25 days, billed as 1.5
+		app.time.setEstimate('SHOP-1', 600);
 		const again = app.invoices.publishCalculator('SHOP', 'test');
 		expect(again.id).toBe(spec.id);
-		expect(again.content).toContain('12000');
+		expect(again.content).toContain('"cents":9000');
 
 		const { shareToken } = app.business.share('SHOP', true);
 		expect(app.business.shareView(shareToken!).calculatorHtml).toContain('Checkout');

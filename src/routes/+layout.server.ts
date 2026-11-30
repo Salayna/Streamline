@@ -2,7 +2,11 @@ import type { LayoutServerLoad } from './$types';
 import { app } from '#lib/server/runtime.ts';
 
 export const load: LayoutServerLoad = ({ params, url, cookies }) => {
-	if (url.pathname === '/login' || url.pathname.startsWith('/share/'))
+	if (
+		url.pathname === '/login' ||
+		url.pathname.startsWith('/share/') ||
+		url.pathname.startsWith('/print/')
+	)
 		return {
 			projects: [],
 			activeProjectKey: null,

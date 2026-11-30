@@ -16,7 +16,7 @@ build: ## Build the Docker image
 up: env ## Start the app behind Traefik
 	@mkdir -p data
 	$(COMPOSE) up -d --build
-	@echo "Briefline: http://$$(grep -E '^BRIEFLINE_DOMAIN=' .env | cut -d= -f2- | grep . || echo briefline.localhost)"
+	@echo "Streamline: http://$$(grep -E '^BRIEFLINE_DOMAIN=' .env | cut -d= -f2- | grep . || echo briefline.localhost)"
 
 down: ## Stop the app
 	$(COMPOSE) down

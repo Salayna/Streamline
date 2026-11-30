@@ -5,5 +5,5 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Settings · Briefline</title></svelte:head>
+<svelte:head><title>Settings · Streamline</title></svelte:head>
 <SettingsPage profile={data.profile} />

@@ -6,7 +6,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>{displayKey(data.epic)} {data.epic.title} · Briefline</title></svelte:head>
+<svelte:head><title>{displayKey(data.epic)} {data.epic.title} · Streamline</title></svelte:head>
 <EpicPage
 	project={data.project}
 	epic={data.epic}

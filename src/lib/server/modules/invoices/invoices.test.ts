@@ -58,12 +58,12 @@ describe('quotes and invoices', () => {
 		app.invoices.addScope('SHOP', { description: 'Extra page', amountCents: 25_000 });
 
 		const invoice = app.invoices.createFromTime('SHOP');
+		// 2 h at 8 h a day is a quarter of a day, billed as half a day
 		expect(invoice.lines).toEqual([
-			{ description: 'SHOP-1 Cart', quantity: 1.5, unitCents: 6000 },
-			{ description: 'SHOP-2 Pay', quantity: 0.5, unitCents: 6000 },
+			{ description: 'Work: SHOP-1 Cart, SHOP-2 Pay', quantity: 0.5, unit: 'day', unitCents: 6000 },
 			{ description: 'Extra page', quantity: 1, unitCents: 25_000 }
 		]);
-		expect(invoice.totalCents).toBe(9000 + 3000 + 25_000);
+		expect(invoice.totalCents).toBe(3000 + 25_000);
 		expect(() => app.invoices.createFromTime('SHOP')).toThrow(/no unbilled/);
 
 		app.time.log('SHOP-1', { minutes: 60 });
@@ -71,10 +71,19 @@ describe('quotes and invoices', () => {
 
 		app.invoices.delete(invoice.id);
 		expect(app.invoices.createFromTime('SHOP').lines.map((l) => l.description)).toEqual([
-			'SHOP-1 Cart',
-			'SHOP-2 Pay',
+			'Work: SHOP-1 Cart, SHOP-2 Pay',
 			'Extra page'
 		]);
+	});
+
+	it('rounds the total up to the next half day, once', () => {
+		const app = setup();
+		app.time.log('SHOP-1', { minutes: 300 });
+		app.time.log('SHOP-2', { minutes: 480 });
+		const [line] = app.invoices.createFromTime('SHOP').lines;
+		expect(line).toMatchObject({ quantity: 2, unit: 'day' });
+		const edited = app.invoices.update(app.invoices.list()[0].id, { lines: [line] });
+		expect(edited.lines[0].unit).toBe('day');
 	});
 
 	it('needs a client with a rate to bill time', () => {

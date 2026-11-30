@@ -21,7 +21,11 @@
 	$effect.pre(() => live.setPresence(data.presence));
 
 	const projectKey = $derived(page.params.project ? data.activeProjectKey : null);
-	const bare = $derived(page.url.pathname === '/login' || page.url.pathname.startsWith('/share/'));
+	const bare = $derived(
+		page.url.pathname === '/login' ||
+			page.url.pathname.startsWith('/share/') ||
+			page.url.pathname.startsWith('/print/')
+	);
 	const streaming = $derived(!bare);
 
 	const LATER_KEY = 'briefline.profile-later';
@@ -58,7 +62,7 @@
 
 <svelte:head>
 	<link rel="icon" type="image/svg+xml" href={favicon} />
-	<meta name="application-name" content="Briefline" />
+	<meta name="application-name" content="Streamline" />
 	<meta
 		name="description"
 		content="Track what AI agents plan and ship, with clear specs, progress, and human briefs."

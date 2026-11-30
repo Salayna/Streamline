@@ -148,11 +148,11 @@ The server speaks JSON-RPC over \`POST /mcp\` and returns an \`Mcp-Session-Id\` 
 
 	const intro = $derived(`## Connect your agent
 
-Briefline works with any MCP client. Pick yours. Every REST operation below is also an MCP tool with the same name and input.`);
+Streamline works with any MCP client. Pick yours. Every REST operation below is also an MCP tool with the same name and input.`);
 
 	const rules = `## Agent rules
 
-The MCP server already tells the agent how Briefline works. These rules tell it when to use it, and which project a repository belongs to. Add them once to your global instructions file:
+The MCP server already tells the agent how Streamline works. These rules tell it when to use it, and which project a repository belongs to. Add them once to your global instructions file:
 
 - Claude Code: \`~/.claude/CLAUDE.md\`
 - Codex: \`~/.codex/AGENTS.md\`
@@ -162,9 +162,9 @@ The MCP server already tells the agent how Briefline works. These rules tell it 
 
 ${fence(
 	'markdown',
-	`## Briefline
+	`## Streamline
 
-When the repository's agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md...) name a Briefline project, track the work there through the \`briefline\` MCP server:
+When the repository's agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md...) name a Streamline project, track the work there through the \`briefline\` MCP server:
 - Before planning, read the project with \`get_project\` and the current epic with \`get_epic\`.
 - At the start of a session, call \`register_agent\` with your GitHub project (\`owner/repo\` from \`git remote get-url origin\`); an \`X-Actor: <repo>:<name>\` header already registers you and keeps its name. Without the header, pass \`name\` only when \`.briefline/agent\` exists or the user asked for one. Then \`get_last_session\`, then \`get_inbox\`; handle each item, then \`ack_inbox\` it with the \`seq\` you received. Responses include a \`meanwhile\` block with what other agents and people changed since your last call.
 - Project-wide context (architecture, conventions, product goals) lives in project specs: read them with \`get_project\` before planning, and add new ones with \`add_spec\`.
@@ -175,21 +175,21 @@ When the repository's agent instructions (AGENTS.md, CLAUDE.md, GEMINI.md...) na
 - Read a task's comments in \`get_task\` (people comment too, act on them) and record findings, decisions or blockers with \`add_task_comment\`.
 - Attach screenshots with \`upload_attachment\` and embed the returned \`markdown\` in specs, task descriptions and comments.
 - Before you end your work, call \`set_session_summary\` with a short recap of what the session did; it shows on the Sessions page.
-- Never create a Briefline project yourself; ask when the repository names none.`
+- Never create a Streamline project yourself; ask when the repository names none.`
 )}
 
 ### In each repository
 
 Write the project key once, in \`AGENTS.md\`:
 
-${fence('markdown', 'Briefline project: SHOP')}
+${fence('markdown', 'Streamline project: SHOP')}
 
 Claude Code reads \`CLAUDE.md\` instead of \`AGENTS.md\`. Make \`CLAUDE.md\` contain one line, \`@AGENTS.md\`, so the rules are written once.
 
 > [!NOTE]
 ### How-to guide
 
-\`how_to\` (\`GET /api/v1/how-to\`, optional \`topic\`) explains Briefline's concepts to an agent. Without a topic it returns the overview and the list of topics: \`overview\`, \`workflow\`, \`inbox\`, \`agents\`, \`threads\`, \`specs\` and \`tickets\`.
+\`how_to\` (\`GET /api/v1/how-to\`, optional \`topic\`) explains Streamline's concepts to an agent. Without a topic it returns the overview and the list of topics: \`overview\`, \`workflow\`, \`inbox\`, \`agents\`, \`threads\`, \`specs\` and \`tickets\`.
 
 ### Sessions
 

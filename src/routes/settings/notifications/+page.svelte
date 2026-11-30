@@ -5,7 +5,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Notifications · Briefline</title></svelte:head>
+<svelte:head><title>Notifications · Streamline</title></svelte:head>
 <NotificationSettingsForm
 	settings={data.settings}
 	status={data.status}

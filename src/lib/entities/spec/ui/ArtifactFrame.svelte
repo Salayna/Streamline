@@ -8,6 +8,8 @@
 
 	let { spec, fill = false }: { spec: Spec; fill?: boolean } = $props();
 	let frame = $state<HTMLIFrameElement>();
+	// The artifact starts only once this page can answer it; otherwise its first call is lost.
+	let listening = $state(false);
 
 	const OPERATIONS = {
 		get: 'get_artifact_doc',
@@ -48,6 +50,7 @@
 			}
 		}
 		window.addEventListener('message', onMessage);
+		listening = true;
 		return () => window.removeEventListener('message', onMessage);
 	});
 </script>
@@ -62,11 +65,11 @@
 		</a>
 	</div>
 {/if}
-<!-- No allow-same-origin: the page runs in an opaque origin and cannot reach Briefline's cookies or API. -->
+<!-- No allow-same-origin: the page runs in an opaque origin and cannot reach Streamline's cookies or API. -->
 <iframe
 	bind:this={frame}
 	title={spec.title}
 	sandbox="allow-scripts allow-forms"
-	srcdoc={artifactSrcdoc(spec.content)}
+	srcdoc={listening ? artifactSrcdoc(spec.content) : undefined}
 	class={fill ? 'min-h-0 w-full flex-1 bg-white' : 'h-[70vh] w-full rounded-lg border bg-white'}
 ></iframe>

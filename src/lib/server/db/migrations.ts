@@ -527,7 +527,16 @@ export const MIGRATIONS: Migration[] = [
 		anchor_day INTEGER NOT NULL,
 		created_at TEXT NOT NULL
 	);
+	`,
 	`
+	CREATE TABLE spec_shares (
+		spec_id TEXT PRIMARY KEY REFERENCES specs(id) ON DELETE CASCADE,
+		token TEXT NOT NULL UNIQUE,
+		created_at TEXT NOT NULL
+	);
+	`,
+	// client rates were per hour; a day is 8 hours
+	`UPDATE clients SET rate_cents = rate_cents * 8;`
 ];
 
 const LEGACY_PROJECT_FIELDS: Record<string, string[]> = {

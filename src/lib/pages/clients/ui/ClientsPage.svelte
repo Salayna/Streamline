@@ -31,7 +31,7 @@
 	const money = (client: Client) =>
 		client.rateCents === null
 			? 'No rate'
-			: `${(client.rateCents / 100).toFixed(2)} ${client.currency}/h`;
+			: `${(client.rateCents / 100).toFixed(2)} ${client.currency}/day`;
 
 	async function add(event: SubmitEvent) {
 		event.preventDefault();
@@ -64,7 +64,7 @@
 		<Field label="Email" for="client-email">
 			<Input id="client-email" type="email" bind:value={email} />
 		</Field>
-		<Field label="Hourly rate" for="client-rate">
+		<Field label="Day rate" for="client-rate">
 			<Input id="client-rate" type="number" min="0" step="0.01" bind:value={rate} />
 		</Field>
 		<Button type="submit" disabled={busy || !name.trim()}><PlusIcon />Add</Button>
@@ -103,7 +103,7 @@
 						onchange={(e) => patch(client, { email: e.currentTarget.value.trim() || null })}
 					/>
 					<Input
-						aria-label="Hourly rate"
+						aria-label="Day rate"
 						type="number"
 						min="0"
 						step="0.01"

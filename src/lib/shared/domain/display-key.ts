@@ -6,4 +6,4 @@ interface Keyed {
 export const displayKey = (entity: Keyed): string => entity.externalRef?.key ?? entity.key;
 
 export const displayKeyTitle = (entity: Keyed): string | undefined =>
-	entity.externalRef ? `Briefline key: ${entity.key}` : undefined;
+	entity.externalRef ? `Streamline key: ${entity.key}` : undefined;

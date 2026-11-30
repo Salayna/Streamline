@@ -1176,7 +1176,7 @@ describe('blocking tasks', () => {
 				run(app, 'update_task', { task: 'SHOP-1', blocked: false }, actor)
 			).rejects.toMatchObject({
 				status: 403,
-				message: 'Only a person can unblock a task, from the Briefline UI'
+				message: 'Only a person can unblock a task, from the Streamline UI'
 			});
 		expect(app.tasks.get('SHOP-1').blockedAt).not.toBeNull();
 	});

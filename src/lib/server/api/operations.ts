@@ -108,7 +108,7 @@ export const operations: Operation[] = [
 		method: 'GET',
 		path: '/how-to',
 		tag: 'Guide',
-		summary: 'Explains Briefline concepts; start here',
+		summary: 'Explains Streamline concepts; start here',
 		input: z.object({ topic: z.enum(HOW_TO_TOPICS).optional() }),
 		run: (_app, { topic }) => howTo(topic)
 	}),
@@ -468,7 +468,7 @@ export const operations: Operation[] = [
 		method: 'POST',
 		path: '/clients',
 		tag: 'Clients',
-		summary: 'Create a client with an optional hourly rate',
+		summary: 'Create a client with an optional day rate',
 		input: createClientSchema,
 		mcp: { hidden: true },
 		successStatus: 201,
@@ -668,7 +668,7 @@ export const operations: Operation[] = [
 		tag: 'Invoices',
 		summary: 'Draft an invoice from the tracked time and scope changes not billed yet',
 		description:
-			'Needs a client with an hourly rate on the project. Time and scope changes on the invoice are marked billed, so the next call does not bill them again.',
+			'Needs a client with a day rate on the project. Unbilled time becomes one line in days (8 hours each), the total rounded up to the next half day. Time and scope changes on the invoice are marked billed, so the next call does not bill them again.',
 		input: z.object({ project }),
 		mcp: { hidden: true },
 		successStatus: 201,
@@ -1242,7 +1242,7 @@ export const operations: Operation[] = [
 		tag: 'Tasks',
 		summary: 'Update a task, or cancel, restore, block and unblock it',
 		description:
-			'cancelled: true drops a task that will not be done: it stays on the board but leaves epic and project progress, and its stage statuses are kept. cancelled: false restores it. A restore is applied before the other changes; stage changes on a cancelled task are refused. blocked: true pauses a task (blockReason says why); while it is blocked every stage change is refused with 409 task_blocked. blocked: false unblocks it and only a person can do that, from the Briefline UI; an agent gets 403.',
+			'cancelled: true drops a task that will not be done: it stays on the board but leaves epic and project progress, and its stage statuses are kept. cancelled: false restores it. A restore is applied before the other changes; stage changes on a cancelled task are refused. blocked: true pauses a task (blockReason says why); while it is blocked every stage change is refused with 409 task_blocked. blocked: false unblocks it and only a person can do that, from the Streamline UI; an agent gets 403.',
 		input: updateTaskSchema.extend({
 			task,
 			cancelled: z.boolean().optional(),
@@ -1581,6 +1581,32 @@ export const operations: Operation[] = [
 		run: (app, input, { actor }) => app.specs.update(input.spec, pick(input, 'spec'), actor)
 	}),
 	defineOperation({
+		name: 'get_spec_share',
+		method: 'GET',
+		path: '/specs/{spec}/share',
+		tag: 'Specs',
+		summary: 'Whether a spec has a public link; token is null when it is not shared',
+		input: z.object({ spec: z.string().min(1).describe('Spec id') }),
+		mcp: { hidden: true },
+		run: (app, { spec }) => app.specs.shareStatus(spec)
+	}),
+	defineOperation({
+		name: 'share_spec',
+		method: 'PUT',
+		path: '/specs/{spec}/share',
+		tag: 'Specs',
+		summary: 'Turn the public read-only link of a spec on or off',
+		description:
+			'enabled: true returns token; the page is at /share/spec/<token> and shows only the title and content, including later changes. Anyone with the link who can reach the server can read it, so do this only when the user asks. rotate: true replaces the link. enabled: false removes it.',
+		input: z.object({
+			spec: z.string().min(1).describe('Spec id'),
+			enabled: z.boolean(),
+			rotate: z.boolean().optional()
+		}),
+		mcp: { hidden: true },
+		run: (app, { spec, enabled, rotate }) => app.specs.share(spec, enabled, rotate)
+	}),
+	defineOperation({
 		name: 'delete_spec',
 		method: 'DELETE',
 		path: '/specs/{spec}',
@@ -1599,7 +1625,7 @@ export const operations: Operation[] = [
 		tag: 'Artifact data',
 		summary: 'List the documents of a collection kept by an HTML artifact',
 		description:
-			'Each artifact (a spec of kind artifact) has a small document store in Briefline: collections of JSON documents, at most 100 KB each. The artifact itself reads and writes it from its page with window.briefline.db.',
+			'Each artifact (a spec of kind artifact) has a small document store in Streamline: collections of JSON documents, at most 100 KB each. The artifact itself reads and writes it from its page with window.briefline.db.',
 		input: z.object({
 			spec,
 			collection: artifactName,
@@ -1679,7 +1705,7 @@ export const operations: Operation[] = [
 		tag: 'Profile',
 		summary: 'Set the user profile',
 		description:
-			'There is one profile per Briefline install. The dashboard asks for it on first launch.',
+			'There is one profile per Streamline install. The dashboard asks for it on first launch.',
 		input: userProfileSchema,
 		run: (app, input) => app.profile.update(input)
 	}),

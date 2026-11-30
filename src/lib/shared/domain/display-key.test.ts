@@ -15,7 +15,7 @@ describe('displayKey', () => {
 describe('displayKeyTitle', () => {
 	it('names the Briefline key only when an external key is shown', () => {
 		expect(displayKeyTitle({ key: 'ABO-1', externalRef: { key: 'SOFT-1' } })).toBe(
-			'Briefline key: ABO-1'
+			'Streamline key: ABO-1'
 		);
 		expect(displayKeyTitle({ key: 'ABO-1', externalRef: null })).toBeUndefined();
 	});

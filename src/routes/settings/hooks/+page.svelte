@@ -5,5 +5,5 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Webhooks · Briefline</title></svelte:head>
+<svelte:head><title>Webhooks · Streamline</title></svelte:head>
 <HooksManager hooks={data.hooks} />

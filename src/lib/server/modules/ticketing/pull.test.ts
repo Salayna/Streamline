@@ -178,6 +178,12 @@ describe('ticket pull', () => {
 				body: '**Briefline task description (SHOP-1)**\n\nText',
 				user: { login: 'a' },
 				created_at: at
+			},
+			{
+				id: 5,
+				body: 'x\n\n_Comment by claude from Streamline._',
+				user: { login: 'a' },
+				created_at: at
 			}
 		];
 		await app.ticketPull.pullProject('SHOP');

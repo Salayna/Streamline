@@ -1,3 +1,4 @@
+import { exactDays } from '#lib/shared/domain/days.ts';
 import { logTimeSchema, type LogTimeInput } from '#lib/shared/domain/schemas.ts';
 import { computeProgress } from '#lib/shared/domain/progress.ts';
 import type {
@@ -160,7 +161,7 @@ export class TimeService {
 			0
 		);
 		const rateCents = client?.rateCents ?? null;
-		const valueCents = rateCents === null ? null : Math.round((minutes / 60) * rateCents);
+		const valueCents = rateCents === null ? null : Math.round(exactDays(minutes) * rateCents);
 		const budgetCents = business?.budgetCents ?? null;
 		return {
 			minutes,

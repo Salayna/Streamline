@@ -12,7 +12,7 @@
 	}
 </script>
 
-<svelte:head><title>{data.spec.title} · Briefline</title></svelte:head>
+<svelte:head><title>{data.spec.title} · Streamline</title></svelte:head>
 <div class="flex h-dvh flex-col bg-background">
 	<header class="flex items-center gap-2 border-b px-3 py-2">
 		<Button variant="ghost" size="sm" onclick={back}><ArrowLeftIcon />Back</Button>

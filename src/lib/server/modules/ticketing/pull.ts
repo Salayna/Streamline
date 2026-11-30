@@ -17,7 +17,7 @@ import type { RemoteTicket } from './provider.ts';
 
 const ACTOR = 'ticket-sync';
 const TICK_MS = 60_000;
-const OWN_FOOTERS = ['from Briefline._', 'from the AI project dashboard._'];
+const OWN_FOOTERS = ['from Streamline._', 'from Briefline._', 'from the AI project dashboard._'];
 const DESCRIPTION_HEADER = '**Briefline task description';
 
 type PullListener = (projectId: string, status: PullStatus) => void;
@@ -30,7 +30,7 @@ interface Services {
 	comments: CommentService;
 }
 
-/** Reads linked tickets and writes their changes into Briefline; the ticket always wins. */
+/** Reads linked tickets and writes their changes into Streamline; the ticket always wins. */
 export class TicketPullService {
 	#running = new Set<string>();
 	#lastRun = new Map<string, number>();
@@ -254,9 +254,9 @@ export class TicketPullService {
 	}
 
 	/**
-	 * The ticket's description, only when it changed there since Briefline last wrote or read it.
+	 * The ticket's description, only when it changed there since Streamline last wrote or read it.
 	 * Otherwise the ticket holds a stale copy (Plane returns plain text, not our markdown) and the
-	 * Briefline text stays.
+	 * Streamline text stays.
 	 */
 	#remoteDescriptionEdit(
 		resolved: ResolvedConnection,
@@ -269,7 +269,7 @@ export class TicketPullService {
 		const known = this.#hashes.get(task.id, connectionId, ref.key);
 		if (known === hash) return undefined;
 		this.#hashes.set(task.id, connectionId, ref.key, hash);
-		// A first sight of the ticket only fills an empty Briefline description.
+		// A first sight of the ticket only fills an empty Streamline description.
 		if (known === undefined && task.description.trim()) return undefined;
 		return remote.description?.trim() || undefined;
 	}

@@ -6,6 +6,7 @@ import {
 	type ScopeChangeInput,
 	type UpdateInvoiceInput
 } from '#lib/shared/domain/schemas.ts';
+import { billableDays } from '#lib/shared/domain/days.ts';
 import type { Invoice, InvoiceLine, ScopeChange } from '#lib/shared/domain/types.ts';
 import type { ServiceDeps } from '../../core/deps.ts';
 import { ConflictError, InvalidInputError, NotFoundError } from '../../core/errors.ts';
@@ -14,6 +15,17 @@ import { requireEpic, requireProject } from '../../core/lookup.ts';
 import type { SpecService } from '../specs/service.ts';
 import { quoteCalculatorHtml } from './calculator.ts';
 import type { InvoiceRecord } from './repository.ts';
+
+/** One line for all the work, so the half-day rounding happens once. */
+function daysLine(items: { label: string; minutes: number }[], unitCents: number): InvoiceLine {
+	const text = `Work: ${items.map((i) => i.label).join(', ')}`;
+	return {
+		description: text.length > 500 ? `${text.slice(0, 499)}…` : text,
+		quantity: billableDays(items.reduce((sum, i) => sum + i.minutes, 0)),
+		unit: 'day',
+		unitCents
+	};
+}
 
 const lineCents = (line: InvoiceLine) => Math.round(line.quantity * line.unitCents);
 
@@ -101,7 +113,7 @@ export class InvoiceService {
 		return withTotals(record);
 	}
 
-	/** A quote whose lines are the epic's tasks at their estimates and the client's rate, and whose notes carry the scope. */
+	/** A quote for the days the epic's task estimates add up to, at the client's day rate; the notes carry the scope. */
 	createQuoteFromEpic(epicIdOrKey: string): Invoice {
 		const { repos } = this.deps;
 		const epic = requireEpic(repos, epicIdOrKey);
@@ -109,15 +121,14 @@ export class InvoiceService {
 		const business = repos.business.findBusiness(project.id);
 		const client = business?.clientId ? repos.business.findClient(business.clientId) : undefined;
 		const rateCents = client?.rateCents ?? 0;
-		const lines: InvoiceLine[] = repos.tasks
-			.listByEpic(epic.id)
-			.filter((t) => !t.cancelledAt)
-			.map((t) => ({
-				description: t.title,
-				quantity: Math.round(((repos.time.estimate(t.id) ?? 0) / 60) * 100) / 100,
-				unitCents: rateCents
-			}));
-		if (lines.length === 0) throw new ConflictError(`Epic ${epic.key} has no tasks to quote`);
+		const tasks = repos.tasks.listByEpic(epic.id).filter((t) => !t.cancelledAt);
+		if (tasks.length === 0) throw new ConflictError(`Epic ${epic.key} has no tasks to quote`);
+		const lines = [
+			daysLine(
+				tasks.map((t) => ({ label: t.title, minutes: repos.time.estimate(t.id) ?? 0 })),
+				rateCents
+			)
+		];
 		const specTitles = repos.specs.listByEpic(epic.id).map((s) => `- ${s.title}`);
 		const notes = [
 			`Scope: ${epic.title}`,
@@ -144,7 +155,7 @@ export class InvoiceService {
 					.listByEpic(epic.id)
 					.filter((t) => !t.cancelledAt)
 					.reduce((sum, t) => sum + (repos.time.estimate(t.id) ?? 0), 0);
-				return { title: epic.title, cents: Math.round((minutes / 60) * rateCents) };
+				return { title: epic.title, cents: Math.round(billableDays(minutes) * rateCents) };
 			});
 		const content = quoteCalculatorHtml(project.name, client?.currency ?? 'EUR', options);
 		const existing = repos.specs
@@ -167,13 +178,17 @@ export class InvoiceService {
 		const client = business?.clientId ? repos.business.findClient(business.clientId) : undefined;
 		if (!client) throw new InvalidInputError('Give the project a client first');
 		if (client.rateCents === null)
-			throw new InvalidInputError(`Set an hourly rate on ${client.name} first`);
+			throw new InvalidInputError(`Set a day rate on ${client.name} first`);
 
-		const lines: InvoiceLine[] = repos.invoices.unbilledTime(project.id).map((row) => ({
-			description: `${row.key} ${row.title}`,
-			quantity: Math.round((row.minutes / 60) * 100) / 100,
-			unitCents: client.rateCents!
-		}));
+		const time = repos.invoices.unbilledTime(project.id);
+		const lines: InvoiceLine[] = time.length
+			? [
+					daysLine(
+						time.map((row) => ({ label: `${row.key} ${row.title}`, minutes: row.minutes })),
+						client.rateCents
+					)
+				]
+			: [];
 		for (const change of repos.invoices.listScope(project.id).filter((c) => !c.invoiceId))
 			lines.push({ description: change.description, quantity: 1, unitCents: change.amountCents });
 		if (lines.length === 0) throw new ConflictError('There is no unbilled time or scope change');

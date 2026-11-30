@@ -31,7 +31,7 @@ function minutesIn(text: string): number | null {
 
 /**
  * Reads what the user typed or tapped. Rules, not a language model: English and French keywords for
- * the things Briefline can do. Anything else is "unknown" and is left for an agent to answer.
+ * the things Streamline can do. Anything else is "unknown" and is left for an agent to answer.
  */
 export function parseIntent(raw: string): Intent {
 	const text = strip(raw);

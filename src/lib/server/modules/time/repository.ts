@@ -115,6 +115,7 @@ export class TimeRepository {
 			 FROM activity a JOIN tasks t ON t.id = a.task_id JOIN epics e ON e.id = t.epic_id
 			 JOIN projects p ON p.id = e.project_id
 			 WHERE a.session_id IS NOT NULL AND a.task_id IS NOT NULL
+			 AND a.actor <> 'ticket-sync'
 			 AND NOT EXISTS (SELECT 1 FROM time_suggestions_handled h
 			   WHERE h.session_id = a.session_id AND h.task_id = a.task_id)
 			 GROUP BY a.session_id, a.task_id

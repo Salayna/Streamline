@@ -236,7 +236,7 @@
 					{@render sidebar(() => (mobileOpen = false))}
 				</Sheet.Content>
 			</Sheet.Root>
-			<a href={resolve('/')} aria-label="Briefline home"><Brand compact /></a>
+			<a href={resolve('/')} aria-label="Streamline home"><Brand compact /></a>
 		</header>
 		<main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-8 md:py-8 print:p-0">
 			{@render children()}

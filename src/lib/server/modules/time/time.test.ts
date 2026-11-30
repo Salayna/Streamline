@@ -29,7 +29,7 @@ describe('time tracking', () => {
 
 	it('logs and deletes manual time and values it at the client rate against the budget', () => {
 		const app = setup();
-		const client = app.business.createClient({ name: 'Acme', rateCents: 6000 });
+		const client = app.business.createClient({ name: 'Acme', rateCents: 48_000 });
 		app.business.setBusiness('SHOP', { client: client.id, budgetCents: 30_000 });
 		app.time.log('SHOP-1', { minutes: 90, note: 'Cart' });
 		const extra = app.time.log('SHOP-2', { minutes: 30 });

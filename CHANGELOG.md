@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-11-30
+
+### Fixed
+
+- Time-to-log alerts come as at most one summary a day for the last day's work, outside quiet hours, instead of one per task.
+- Updates from ticket sync are no longer suggested as time to log.
+- HTML artifacts can no longer load images, styles, fonts or media from any website.
+
+## 2026-11-29
+
+### Changed
+
+- Invoices, quotes and project value count work in 8-hour days at a day rate, with invoiced totals rounded up to the next half day; existing hourly client rates are converted.
+
+## 2026-11-28
+
+### Changed
+
+- The app is now called Streamline.
+
+### Fixed
+
+- An HTML artifact opened directly no longer stays stuck waiting for its saved data.
+
+### Added
+
+- Share a spec with a secret, read-only link that you can replace or turn off.
+- Print a spec or save it as a PDF, from the app or from its shared link.
+
 ## 2026-11-27
 
 ### Added

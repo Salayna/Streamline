@@ -9,7 +9,7 @@ export const HOW_TO_TOPICS = [
 ] as const;
 export type HowToTopic = (typeof HOW_TO_TOPICS)[number];
 
-export const MCP_INSTRUCTIONS = `Briefline tracks software work for humans.
+export const MCP_INSTRUCTIONS = `Streamline tracks software work for humans.
 Model: Project > Epic > Task.
 Call how_to for the concepts (how_to { topic } for inbox, agents, threads, specs, tickets).
 Every task moves through three stages: dev, test, deploy. Each stage is todo, in_progress or done.
@@ -24,7 +24,7 @@ Typical flow for an agent:
 3. As you work, call set_task_stage_status (e.g. stage=dev status=in_progress, then done; then test...).
    A stage can start only once every earlier stage is done (test needs dev, deploy needs dev and test); moving a stage back to todo resets the later stages.
    A task that will not be done: update_task { cancelled: true, cancelReason }; it stays visible but leaves the progress. cancelled: false restores it.
-   A task that cannot proceed right now: update_task { blocked: true, blockReason }; while it is blocked its stage changes are refused (409 task_blocked) and only a person can unblock it, in the Briefline UI.
+   A task that cannot proceed right now: update_task { blocked: true, blockReason }; while it is blocked its stage changes are refused (409 task_blocked) and only a person can unblock it, in the Streamline UI.
    Read a task's comments in get_task; people comment too, so act on their comments, and use add_task_comment to record findings, decisions or blockers on the task as you work.
 4. Attach your specs/plans as markdown with add_spec { project | epic | task }, always including the \`brief\` argument:
    the plain-language summary for non-engineers is written by you, in the same call (update_spec { spec, brief } rewrites it alone).
@@ -38,9 +38,9 @@ Linked tickets in Jira, GitHub, Linear, Plane or a webhook are updated automatic
 Setup tools (projects, ticketing connections, profile) are listed only when the client connects with /mcp?tools=all.
 Ids and keys are interchangeable: PMA, PMA-E1 and PMA-12 work wherever an id is expected.`;
 
-const OVERVIEW = `# Briefline
+const OVERVIEW = `# Streamline
 
-Briefline tracks software work for humans and agents. Hierarchy: Project > Epic > Task.
+Streamline tracks software work for humans and agents. Hierarchy: Project > Epic > Task.
 
 - Keys: a project is PMA, an epic PMA-E1, a task PMA-12. Keys and ids are interchangeable wherever an id is expected.
 - Stages: every task has three, dev, test and deploy. Each is todo, in_progress or done. Progress of epics and projects is computed from them.
@@ -98,7 +98,7 @@ A spec is a markdown document attached to a project, an epic or a task.
 - Project specs hold context for every epic: architecture, conventions, product goals. get_project returns them: read them before planning. Epic and task specs hold plans for that work (get_epic, get_task). add_spec takes exactly one of project, epic or task.
 - Specs are for plans, designs and reference. Content the user must act on (a script to run, commands, manual steps) goes in the task description, not in a spec.
 - brief is required over MCP whenever you create a spec or change its content: a plain-language summary for non-engineers (summary, whyItMatters, whatChanges, acceptance, risks, openQuestions, glossary, effort S/M/L/XL, readingMinutes). Write it for the user's profile (at the end of the MCP instructions), describe outcomes not code, and never invent requirements. update_spec { spec, brief } rewrites it alone.
-- Artifacts: add_spec with kind artifact and content set to one complete, self-contained HTML document (inline CSS and JS; libraries only from cdnjs, jsdelivr or unpkg) publishes an app, report or prototype. The dashboard runs it in a sandboxed frame; brief (what the page does, for non-engineers) works as for any spec. The page keeps data in Briefline itself with briefline.db.set(collection, id, data), briefline.db.get(collection, id), briefline.db.list(collection) and briefline.db.delete(collection, id) (all async): no external database, and no network access from the page.
+- Artifacts: add_spec with kind artifact and content set to one complete, self-contained HTML document (inline CSS and JS; libraries only from cdnjs, jsdelivr or unpkg) publishes an app, report or prototype. The dashboard runs it in a sandboxed frame; brief (what the page does, for non-engineers) works as for any spec. The page keeps data in Streamline itself with briefline.db.set(collection, id, data), briefline.db.get(collection, id), briefline.db.list(collection) and briefline.db.delete(collection, id) (all async): no external database, and no network requests from the page (images and media must be data: URIs).
 - Diagrams: use mermaid code blocks (flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, gantt...); the dashboard renders them.
 - Images: upload_attachment sends a PNG, JPEG, GIF or WebP up to 10 MB as base64 and returns markdown to embed in specs, task descriptions and comments. To see an image, list_attachments then get_attachment.
 - Versions: every content change keeps the previous version; people read the history in the dashboard.
@@ -110,8 +110,8 @@ const TICKETS = `# External tickets
 
 Projects can link to Jira, GitHub, Linear, Plane or a webhook through a ticketing connection (set up in Settings; those tools are listed with /mcp?tools=all).
 
-- With ticket sync on for the project, Briefline pushes automatically: epic and task changes and stage moves, new and edited task descriptions, task comments and cancellations. You do not call anything for this.
-- With pulling on, status, title, description and new comments of linked tickets come back into Briefline on an interval.
+- With ticket sync on for the project, Streamline pushes automatically: epic and task changes and stage moves, new and edited task descriptions, task comments and cancellations. You do not call anything for this.
+- With pulling on, status, title, description and new comments of linked tickets come back into Streamline on an interval.
 - Epics and tasks keep their linked ticket in externalRef.
 - find_tickets { query } matches a project key, epic key, task key, the key of a linked external ticket (SOFT1-693, #123) or a title, and returns the dashboard path of each hit.
 - Each push is a sync job that can fail; people retry it in Settings.

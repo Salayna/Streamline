@@ -5,5 +5,5 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Week · Briefline</title></svelte:head>
+<svelte:head><title>Week · Streamline</title></svelte:head>
 <WeekPage week={data.week} />

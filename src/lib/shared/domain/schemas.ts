@@ -53,7 +53,7 @@ export const statusMappingSchema = z
 		done: mappedStateSchema
 	})
 	.partial()
-	.describe('External state per Briefline status. Omitted keys use the provider default.');
+	.describe('External state per Streamline status. Omitted keys use the provider default.');
 
 const headersInput = z
 	.array(
@@ -168,7 +168,7 @@ const clientFields = {
 	name: text(200).min(1),
 	email: text(200).nullable(),
 	notes: text(10_000),
-	rateCents: z.number().int().min(0).nullable().describe('Hourly rate in cents of the currency'),
+	rateCents: z.number().int().min(0).nullable().describe('Day rate in cents of the currency'),
 	currency: z
 		.string()
 		.trim()
@@ -198,6 +198,7 @@ export const projectBusinessSchema = z
 const invoiceLineSchema = z.object({
 	description: text(500).min(1),
 	quantity: z.number().min(0).max(100_000),
+	unit: z.literal('day').optional().describe('Set when quantity counts days of work'),
 	unitCents: z.number().int().min(0)
 });
 

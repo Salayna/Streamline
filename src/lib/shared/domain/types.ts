@@ -132,8 +132,10 @@ export interface Task {
 
 export interface InvoiceLine {
 	description: string;
-	/** Hours or units; fractions allowed. */
+	/** Days of work or units; fractions allowed. */
 	quantity: number;
+	/** Set when quantity counts days of work. */
+	unit?: 'day';
 	unitCents: number;
 }
 
@@ -269,7 +271,7 @@ export interface ChatLink {
 export interface ChatMessage {
 	id: string;
 	role: 'user' | 'assistant';
-	/** text: a reply; brief: a daily brief; notice: something Briefline noticed; pending: left for your agent. */
+	/** text: a reply; brief: a daily brief; notice: something Streamline noticed; pending: left for your agent. */
 	kind: 'text' | 'brief' | 'notice' | 'pending';
 	text: string;
 	actions: ChatAction[];
@@ -370,7 +372,7 @@ export interface Client {
 	name: string;
 	email: string | null;
 	notes: string;
-	/** Hourly rate in cents of the currency. */
+	/** Day rate in cents of the currency. */
 	rateCents: number | null;
 	currency: string;
 	createdAt: ISODate;
@@ -474,6 +476,14 @@ export interface Spec {
 	/** Set when a person has opened the spec in the dashboard; cleared when its content changes. */
 	viewedAt: ISODate | null;
 	createdAt: ISODate;
+	updatedAt: ISODate;
+}
+
+/** What a visitor of a public spec link sees: nothing about the project it belongs to. */
+export interface SharedSpec {
+	title: string;
+	kind: SpecKind;
+	content: string;
 	updatedAt: ISODate;
 }
 
@@ -677,7 +687,7 @@ export interface TicketProviderInfo {
 	secretLabel: string | null;
 	/** Environment variable holding the API key when none is stored. */
 	secretEnvVar: string | null;
-	/** False when the provider has no states that Briefline statuses can map to. */
+	/** False when the provider has no states that Streamline statuses can map to. */
 	supportsStates: boolean;
 	/** True when the provider can list its projects for the project target field. */
 	supportsProjects: boolean;

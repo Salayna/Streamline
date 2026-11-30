@@ -8,7 +8,7 @@ export const MAX_DOC_BYTES = 100_000;
 export const MAX_DOCS_PER_ARTIFACT = 2000;
 export const MAX_LIST = 500;
 
-/** A small document store for HTML artifacts, kept in Briefline's own database. */
+/** A small document store for HTML artifacts, kept in Streamline's own database. */
 export class ArtifactDataService {
 	constructor(private readonly deps: ServiceDeps) {}
 

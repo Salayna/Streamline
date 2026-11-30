@@ -5,7 +5,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Projects · Briefline</title></svelte:head>
+<svelte:head><title>Projects · Streamline</title></svelte:head>
 <HomePage
 	projects={data.projects}
 	activity={data.activity}

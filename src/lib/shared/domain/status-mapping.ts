@@ -16,7 +16,7 @@ export function mappingKeyForEpic(progress: Pick<Progress, 'status' | 'currentSt
 	return mappingKeyFor(progress.status, progress.currentStage);
 }
 
-/** Reads a remote ticket state back as a Briefline mapping key; null means leave the task where it is. */
+/** Reads a remote ticket state back as a Streamline mapping key; null means leave the task where it is. */
 export function mappingKeyFromState(
 	state: { id: string; group?: string },
 	mapping: StatusMapping,

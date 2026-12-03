@@ -12,10 +12,10 @@
 
 {#if shown.length > 0}
 	<section class="space-y-1" aria-labelledby="log-this">
-		<h2 id="log-this" class="text-[13px] font-medium text-muted-foreground">Log this?</h2>
+		<h2 id="log-this" class="text-sm font-medium text-muted-foreground">Log this?</h2>
 		<ul class="divide-y divide-border border-y">
 			{#each shown as item (item.sessionId + item.taskKey)}
-				<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2 text-[13px]">
+				<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2 text-sm">
 					<span class="min-w-0 flex-1">
 						<span class="text-muted-foreground">{item.actor} worked on</span>
 						<a

@@ -8,12 +8,12 @@
 </script>
 
 {#if time.minutes === 0}
-	<p class="text-[13px] text-muted-foreground">
+	<p class="text-sm text-muted-foreground">
 		No time tracked yet. Start a timer or log time on a task.
 	</p>
 {:else}
 	<div class="space-y-4">
-		<div class="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-[13px]">
+		<div class="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
 			<span><span class="font-mono tabular-nums">{formatMinutes(time.minutes)}</span> tracked</span>
 			{#if time.valueCents !== null}
 				<span>
@@ -27,7 +27,7 @@
 		</div>
 
 		{#if time.estimateMinutes > 0}
-			<p class="text-[13px] text-muted-foreground">
+			<p class="text-sm text-muted-foreground">
 				Estimated {formatMinutes(time.estimateMinutes)} on the tasks that have an estimate; tracked
 				<span class="font-mono tabular-nums">{formatMinutes(time.trackedOnEstimatedMinutes)}</span>
 				on them{time.trackedOnEstimatedMinutes > time.estimateMinutes ? ', over the estimate' : ''}.
@@ -64,7 +64,7 @@
 			</div>
 		{/if}
 
-		<ul class="divide-y divide-border border-y text-[13px]">
+		<ul class="divide-y divide-border border-y text-sm">
 			{#each time.byTask as task (task.key)}
 				<li class="flex items-center gap-3 px-2 py-1.5">
 					<span class="font-mono text-xs text-muted-foreground">{task.key}</span>

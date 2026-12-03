@@ -33,7 +33,7 @@
 
 {#if candidate && !page.data.timer}
 	<section class="space-y-2" aria-labelledby="now-title">
-		<h2 class="text-[13px] font-medium text-muted-foreground">Now</h2>
+		<h2 class="text-sm font-medium text-muted-foreground">Now</h2>
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card px-4 py-3">
 			<div class="min-w-0 flex-1">
 				<a

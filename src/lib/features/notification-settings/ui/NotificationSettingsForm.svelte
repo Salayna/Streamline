@@ -53,7 +53,7 @@
 
 <div class="max-w-3xl space-y-10">
 	<Section title="Phone">
-		<div class="space-y-2 rounded-xl border bg-card p-5 text-[13px]">
+		<div class="space-y-2 rounded-xl border bg-card p-5 text-sm">
 			<p>
 				Apple push:
 				<span
@@ -185,7 +185,7 @@
 							: 'built from your data'}
 					</p>
 					<p class="text-sm font-medium">{today.title}</p>
-					<p class="text-[13px] whitespace-pre-line">{today.markdown}</p>
+					<p class="text-sm whitespace-pre-line">{today.markdown}</p>
 				</div>
 			{/if}
 		</div>
@@ -220,7 +220,7 @@
 		{#if recent.length === 0}
 			<p class="text-sm text-muted-foreground">Nothing yet.</p>
 		{:else}
-			<ul class="divide-y divide-border border-y text-[13px]">
+			<ul class="divide-y divide-border border-y text-sm">
 				{#each recent as item (item.id)}
 					<li class="flex items-baseline gap-3 px-2 py-2">
 						<span class="w-28 shrink-0 text-xs text-muted-foreground"

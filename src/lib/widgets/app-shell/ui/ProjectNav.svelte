@@ -102,7 +102,7 @@
 			onclick={onnavigate}
 			aria-current={pathIsWithin(path, epicHref) ? 'page' : undefined}
 			class={cn(
-				'flex cursor-grab touch-manipulation items-start gap-2 rounded-md px-2 py-0.5 text-[13px] text-muted-foreground transition-colors duration-150 select-none [-webkit-touch-callout:none] hover:bg-sidebar-accent hover:text-foreground',
+				'flex cursor-grab touch-manipulation items-start gap-2 rounded-md px-2 py-0.5 text-sm text-muted-foreground transition-colors duration-150 select-none [-webkit-touch-callout:none] hover:bg-sidebar-accent hover:text-foreground',
 				epicSortable.active?.id === epic.id && 'opacity-40',
 				pathIsWithin(path, epicHref) && 'bg-sidebar-accent text-foreground'
 			)}
@@ -229,7 +229,7 @@
 								<a
 									href={resolve('/projects/[project]/settings', { project: project.key })}
 									onclick={onnavigate}
-									class="flex items-center gap-2 rounded-md px-2 py-1 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-foreground"
+									class="flex items-center gap-2 rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-foreground"
 								>
 									<SettingsIcon class="size-3" />Settings
 								</a>

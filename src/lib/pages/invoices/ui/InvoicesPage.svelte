@@ -98,7 +98,7 @@
 			{#each invoices as invoice (invoice.id)}
 				<li>
 					<a
-						class="flex items-center gap-3 px-2 py-2.5 text-[13px] hover:bg-sunken"
+						class="flex items-center gap-3 px-2 py-2.5 text-sm hover:bg-sunken"
 						href={resolve('/invoices/[id]', { id: invoice.id })}
 					>
 						<span class="w-24 shrink-0 font-mono">{invoice.number}</span>

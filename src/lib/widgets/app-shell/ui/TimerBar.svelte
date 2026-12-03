@@ -19,7 +19,7 @@
 </script>
 
 {#if timer}
-	<div class="flex items-center gap-2 rounded-md border bg-card px-2 py-1.5 text-[13px]">
+	<div class="flex items-center gap-2 rounded-md border bg-card px-2 py-1.5 text-sm">
 		<span class="size-1.5 shrink-0 animate-pulse rounded-full bg-brand" aria-hidden="true"></span>
 		<a
 			class="min-w-0 flex-1 truncate hover:underline"

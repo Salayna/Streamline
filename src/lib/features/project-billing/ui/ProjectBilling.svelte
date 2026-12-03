@@ -72,7 +72,7 @@
 	</div>
 
 	{#if invoices.length > 0}
-		<ul class="divide-y divide-border border-y text-[13px]">
+		<ul class="divide-y divide-border border-y text-sm">
 			{#each invoices as invoice (invoice.id)}
 				<li>
 					<a
@@ -116,7 +116,7 @@
 			</Button>
 		</form>
 		{#if scope.length > 0}
-			<ul class="divide-y divide-border border-y text-[13px]">
+			<ul class="divide-y divide-border border-y text-sm">
 				{#each scope as change (change.id)}
 					<li class="flex items-center gap-3 px-2 py-1.5">
 						<span class="min-w-0 flex-1 truncate">{change.description}</span>

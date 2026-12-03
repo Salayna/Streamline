@@ -79,7 +79,7 @@
 				<PlayIcon />Start timer
 			</Button>
 		{/if}
-		<span class="text-[13px] text-muted-foreground">
+		<span class="text-sm text-muted-foreground">
 			{total > 0 ? `${formatMinutes(total)} tracked` : 'Nothing tracked yet'}
 			{#if estimate !== null}
 				· estimate {formatMinutes(estimate)}{total > estimate
@@ -143,7 +143,7 @@
 	</form>
 
 	{#if entries.length > 0}
-		<ul class="divide-y divide-border border-y text-[13px]">
+		<ul class="divide-y divide-border border-y text-sm">
 			{#each entries as entry (entry.id)}
 				<li class="flex items-center gap-3 px-2 py-1.5">
 					<span class="w-14 shrink-0 font-mono tabular-nums">

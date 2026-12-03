@@ -54,11 +54,9 @@
 	</PageHeader>
 
 	<section class="space-y-2" aria-labelledby="client-cap">
-		<h2 id="client-cap" class="text-[13px] font-medium text-muted-foreground">
-			Clients you juggle
-		</h2>
+		<h2 id="client-cap" class="text-sm font-medium text-muted-foreground">Clients you juggle</h2>
 		<div
-			class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-3 text-[13px]"
+			class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm"
 		>
 			<span class={over ? 'font-medium text-warning' : ''}>
 				{week.activeClients.names.length} of {week.activeClients.cap}
@@ -92,7 +90,7 @@
 
 	<ul class="divide-y divide-border border-y">
 		{#each week.days as day (day.day)}
-			<li class="grid gap-x-4 gap-y-1 px-2 py-3 text-[13px] sm:grid-cols-[7rem_1fr_auto]">
+			<li class="grid gap-x-4 gap-y-1 px-2 py-3 text-sm sm:grid-cols-[7rem_1fr_auto]">
 				<span class={day.day === today ? 'font-medium text-brand' : 'text-muted-foreground'}>
 					{label(day.day)}
 				</span>

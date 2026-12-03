@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+### Changed
+
+- Text is larger and easier to read across the app.
+
 ### Fixed
 
 - Time-to-log alerts come as at most one summary a day for the last day's work, outside quiet hours, instead of one per task.
